@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Brava Burger | Cardápio Digital</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+</head>
+<body>
+
+    <header class="cabecalho">
+        <div class="cabecalho-conteudo">
+            <span class="status-loja">● Aberto agora</span>
+            <h1>Brava Burger</h1>
+            <p class="slogan">Hambúrgueres artesanais feitos na brasa</p>
+            <p class="info-entrega">🕒 Entrega: 35–50 min &nbsp;|&nbsp; 🛵 Taxa fixa: R$ 6,00</p>
+        </div>
+    </header>
+
+    <nav class="menu-categorias">
+        <a href="#hamburgueres">Hambúrgueres</a>
+        <a href="#acompanhamentos">Acompanhamentos</a>
+        <a href="#bebidas">Bebidas</a>
+    </nav>
+
+    <main class="container">
+        
+        <section id="hamburgueres" class="categoria-secao">
+            <h2>Hambúrgueres Artesanais</h2>
+            <div class="lista-produtos" id="lista-hamburgueres"></div>
+        </section>
+
+        <section id="acompanhamentos" class="categoria-secao">
+            <h2>Acompanhamentos</h2>
+            <div class="lista-produtos" id="lista-acompanhamentos"></div>
+        </section>
+
+        <section id="bebidas" class="categoria-secao">
+            <h2>Bebidas</h2>
+            <div class="lista-produtos" id="lista-bebidas"></div>
+        </section>
+
+    </main>
+
+    <button class="btn-carrinho-flutuante" id="btn-abrir-carrinho">
+        <span>🛒 Ver Carrinho (<span id="contador-carrinho">0</span>)</span>
+        <span id="total-flutuante">R$ 0,00</span>
+    </button>
+
+    <div class="modal-fundo" id="modal-carrinho">
+        <div class="modal-conteudo">
+            <div class="modal-topo">
+                <h2>Seu Pedido</h2>
+                <button class="btn-fechar" id="btn-fechar-carrinho">✕</button>
+            </div>
+
+            <div class="itens-carrinho" id="itens-carrinho">
+                <p class="carrinho-vazio">Seu carrinho está vazio.</p>
+            </div>
+
+            <div class="dados-entrega">
+                <label for="nome-cliente">Seu Nome:</label>
+                <input type="text" id="nome-cliente" placeholder="Ex: João Silva">
+
+                <label for="endereco-cliente">Endereço de Entrega (ou Retirada):</label>
+                <input type="text" id="endereco-cliente" placeholder="Ex: Rua das Flores, 123 - Centro">
+
+                <label for="observacoes-pedido">Observações do Pedido (opcional):</label>
+                <textarea id="observacoes-pedido" rows="2" placeholder="Ex: Tirar cebola, ponto da carne bem passado..."></textarea>
+            </div>
+
+            <div class="resumo-valores">
+                <div class="linha-valor">
+                    <span>Subtotal:</span>
+                    <span id="valor-subtotal">R$ 0,00</span>
+                </div>
+                <div class="linha-valor">
+                    <span>Taxa de entrega:</span>
+                    <span id="valor-entrega">R$ 6,00</span>
+                </div>
+                <div class="linha-valor total">
+                    <span>Total:</span>
+                    <span id="valor-total">R$ 6,00</span>
+                </div>
+            </div>
+
+            <button class="btn-whatsapp" id="btn-finalizar-whatsapp">
+                Enviar Pedido no WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
