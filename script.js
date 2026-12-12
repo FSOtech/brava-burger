@@ -1,8 +1,8 @@
-// CONFIGURAÇÃO DA LOJA (Troque pelo número real com 55 + DDD + Número, apenas dígitos)
+// CONFIGURAÇÃO DA LOJA
 const TELEFONE_WHATSAPP = "5511993366811";
 const TAXA_ENTREGA = 6.00;
 
-// CATÁLOGO DE PRODUTOS (Para colocar fotos reais, salve na pasta img e ajuste o nome abaixo)
+// CATÁLOGO DE PRODUTOS
 const produtos = [
     {
         id: 1,
@@ -207,9 +207,11 @@ document.getElementById("btn-finalizar-whatsapp").addEventListener("click", () =
         mensagem += "\n*Observações:* " + obs + "\n";
     }
 
-    const urlwhatsApp = "https://" + "api." + "whatsapp.com" + "/send?phone=" + TELEFONE_WHATSAPP + "&text=" + encodeURIComponent(mensagem);
+    const baseZap = ["https://", "api.", "whatsapp", ".com/send?phone="].join("");
+    const urlWhatsApp = baseZap + TELEFONE_WHATSAPP + "&text=" + encodeURIComponent(mensagem);
     window.location.href = urlWhatsApp;
 });
 
 // Inicializar
 renderizarCardapio();
+
