@@ -207,7 +207,7 @@ document.getElementById("btn-finalizar-whatsapp").addEventListener("click", () =
         mensagem += "\n*Observações:* " + obs + "\n";
     }
 
-    const urlWhatsApp = "https://whatsapp.com" + TELEFONE_WHATSAPP + "&text=" + encodeURIComponent(mensagem);
+    const urlwhatsApp = "https://" + "api." + "whatsapp.com" + "/send?phone=" + TELEFONE_WHATSAPP + "&text=" + encodeURIComponent(mensagem);
     window.location.href = urlWhatsApp;
 });
 
