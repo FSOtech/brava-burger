@@ -148,7 +148,6 @@ const produtos = [
 ];
 
 let carrinho = [];
-
 function verificarHorarioFuncionamento() {
     const badge = document.getElementById("badge-status-loja");
     const horarioEl = document.getElementById("texto-horario");
@@ -163,7 +162,7 @@ function verificarHorarioFuncionamento() {
         badge.textContent = "● Aberto agora";
         badge.classList.remove("fechado");
     } else {
-        badge.textContent = "● Fechado no momento (Abre às 18:00)";
+        badge.textContent = "● Fechado no momento (Abre às 16:00)";
         badge.classList.add("fechado");
     }
     return estaAberta;
@@ -206,6 +205,7 @@ function renderizarCardapio() {
         container.appendChild(card);
     });
 }
+
 function abrirDetalhesProduto(id) {
     const produto = produtos.find(p => p.id === id);
     if (!produto) return;
@@ -259,7 +259,6 @@ function abrirDetalhesProduto(id) {
         box.appendChild(select);
         opcoesWrapper.appendChild(box);
     }
-
     const lanchesWrapper = document.getElementById("detalhe-lanches-wrapper");
     lanchesWrapper.innerHTML = "";
 
@@ -333,6 +332,7 @@ function abrirDetalhesProduto(id) {
             lanchesWrapper.appendChild(containerAlvo);
         }
     }
+
     const todosCheckboxesAdic = lanchesWrapper.querySelectorAll(".cb-adicional-item");
     todosCheckboxesAdic.forEach(cb => {
         cb.addEventListener("change", () => {
@@ -361,41 +361,42 @@ function abrirDetalhesProduto(id) {
         }
 
         let valorTotalExtras = 0;
-        let linhasPersonalizacao = [];
+        let linhasCarrinho = [];
+        let linhasWhatsApp = [];
 
         for (let l = 0; l < qtdLanches; l++) {
-            const extrasLanche = [];
-            const retiradasLanche = [];
+            const itensLanche = [];
 
             lanchesWrapper.querySelectorAll(`.cb-adicional-item[data-lanche="${l}"]:checked`).forEach(cb => {
-                extrasLanche.push(cb.dataset.nome);
+                itensLanche.push(cb.dataset.nome);
                 valorTotalExtras += parseFloat(cb.dataset.preco);
             });
 
             lanchesWrapper.querySelectorAll(`.cb-retirada-item[data-lanche="${l}"]:checked`).forEach(cb => {
-                retiradasLanche.push(cb.dataset.retirar);
+                itensLanche.push("- " + cb.dataset.retirar);
             });
 
-            const partesLanche = [...extrasLanche, ...retiradasLanche];
-            if (partesLanche.length > 0) {
+            if (itensLanche.length > 0) {
                 if (qtdLanches > 1) {
-                    linhasPersonalizacao.push(`Lanche ${l + 1}: ${partesLanche.join(", ")}`);
+                    linhasCarrinho.push(`<strong>Lanche ${l + 1}:</strong> ${itensLanche.join(", ")}`);
+                    linhasWhatsApp.push(`   *Lanche ${l + 1}:*\n     ${itensLanche.join("\n     ")}`);
                 } else {
-                    linhasPersonalizacao.push(partesLanche.join(", "));
+                    linhasCarrinho.push(itensLanche.join(", "));
+                    linhasWhatsApp.push(`   ${itensLanche.join("\n   ")}`);
                 }
             }
         }
 
         const opcaoTexto = bebidasEscolhidas.join(" + ");
-        const detalhesTexto = linhasPersonalizacao.join(" | ");
+        const detalhesCarrinhoHTML = linhasCarrinho.join("<br>");
+        const detalhesZapTexto = linhasWhatsApp.join("\n");
 
-        adicionarAoCarrinho(produto.id, opcaoTexto, valorTotalExtras, detalhesTexto);
+        adicionarAoCarrinho(produto.id, opcaoTexto, valorTotalExtras, detalhesCarrinhoHTML, detalhesZapTexto);
         document.getElementById("modal-produto").classList.remove("ativo");
     };
 
     document.getElementById("modal-produto").classList.add("ativo");
 }
-
 const modalProduto = document.getElementById("modal-produto");
 const btnFecharProduto = document.getElementById("btn-fechar-produto");
 if (btnFecharProduto && modalProduto) {
@@ -409,12 +410,12 @@ if (btnFecharProduto && modalProduto) {
     });
 }
 
-function adicionarAoCarrinho(id, opcaoTexto = "", valorExtras = 0, detalhesTexto = "") {
+function adicionarAoCarrinho(id, opcaoTexto = "", valorExtras = 0, detalhesHTML = "", detalhesZap = "") {
     const produto = produtos.find(p => p.id === id);
     if (!produto) return;
 
     const precoUnitarioTotal = produto.preco + valorExtras;
-    const chaveItem = `${id}|${opcaoTexto}|${detalhesTexto}`;
+    const chaveItem = `${id}|${opcaoTexto}|${detalhesZap}`;
     const nomeExibicao = opcaoTexto ? `${produto.nome} (${opcaoTexto})` : produto.nome;
     const itemExistente = carrinho.find(item => item.chave === chaveItem);
 
@@ -425,7 +426,8 @@ function adicionarAoCarrinho(id, opcaoTexto = "", valorExtras = 0, detalhesTexto
             chave: chaveItem,
             id: produto.id,
             nome: nomeExibicao,
-            extrasTexto: detalhesTexto,
+            extrasHTML: detalhesHTML,
+            extrasZap: detalhesZap,
             preco: precoUnitarioTotal,
             quantidade: 1
         });
@@ -446,6 +448,7 @@ function alterarQuantidade(chave, delta) {
 
     atualizarCarrinho();
 }
+
 function atualizarCarrinho() {
     const listaItensEl = document.getElementById("itens-carrinho");
     const contadorEl = document.getElementById("contador-carrinho");
@@ -480,7 +483,7 @@ function atualizarCarrinho() {
     carrinho.forEach(item => {
         const div = document.createElement("div");
         div.className = "item-carrinho";
-        const linhaExtras = item.extrasTexto ? `<div class="item-carrinho-extras">${item.extrasTexto}</div>` : "";
+        const linhaExtras = item.extrasHTML ? `<div class="item-carrinho-extras">${item.extrasHTML}</div>` : "";
         div.innerHTML = `
             <div class="item-carrinho-info">
                 <h4>${item.nome}</h4>
@@ -563,12 +566,6 @@ if (btnFinalizar) {
             return;
         }
 
-        const abertaAgora = verificarHorarioFuncionamento();
-        if (!abertaAgora) {
-            const confirmarForaHorario = confirm("A loja está fechada no momento (Horário: " + TEXTO_HORARIO + "). Deseja enviar o pedido mesmo assim como agendamento?");
-            if (!confirmarForaHorario) return;
-        }
-
         const tipoEntrega = document.getElementById("tipo-entrega").value;
         const nome = inputNome ? inputNome.value.trim() : "";
         const endereco = inputEndereco ? inputEndereco.value.trim() : "";
@@ -598,6 +595,12 @@ if (btnFinalizar) {
             return;
         }
 
+        const abertaAgora = verificarHorarioFuncionamento();
+        if (!abertaAgora) {
+            const confirmarForaHorario = confirm("A loja está fechada no momento (Horário: " + TEXTO_HORARIO + "). Deseja enviar o pedido mesmo assim como agendamento?");
+            if (!confirmarForaHorario) return;
+        }
+
         let mensagem = "*NOVO PEDIDO - " + NOME_LOJA + "*\n\n";
         mensagem += "*Cliente:* " + nome + "\n";
         mensagem += "*Tipo:* " + (tipoEntrega === "entrega" ? "🛵 Entrega (Delivery)" : "🏪 Retirada no Balcão") + "\n";
@@ -613,8 +616,8 @@ if (btnFinalizar) {
             const totalItem = item.preco * item.quantidade;
             subtotal += totalItem;
             mensagem += "• " + item.quantidade + "x " + item.nome + " - " + formatarMoeda(totalItem) + "\n";
-            if (item.extrasTexto) {
-                mensagem += "   _Personalização: " + item.extrasTexto + "_\n";
+            if (item.extrasZap) {
+                mensagem += item.extrasZap + "\n";
             }
         });
 
