@@ -1,8 +1,13 @@
-// CONFIGURAÇÃO DA LOJA
+// ==========================================
+// CONFIGURAÇÃO DA LOJA (ALTERE AQUI PARA CADA CLIENTE)
+// ==========================================
+const NOME_LOJA = "BRAVA BURGER";
 const TELEFONE_WHATSAPP = "5511993366811";
 const TAXA_ENTREGA = 6.00;
 
+// ==========================================
 // CATÁLOGO DE PRODUTOS
+// ==========================================
 const produtos = [
     {
         id: 1,
@@ -126,15 +131,19 @@ function atualizarCarrinho() {
     const contadorEl = document.getElementById("contador-carrinho");
     const totalFlutuanteEl = document.getElementById("total-flutuante");
     const subtotalEl = document.getElementById("valor-subtotal");
+    const entregaEl = document.getElementById("valor-entrega");
     const totalEl = document.getElementById("valor-total");
+    const tipoEntrega = document.getElementById("tipo-entrega").value;
 
     const totalItens = carrinho.reduce((soma, item) => soma + item.quantidade, 0);
     const subtotal = carrinho.reduce((soma, item) => soma + (item.preco * item.quantidade), 0);
-    const totalGeral = totalItens > 0 ? subtotal + TAXA_ENTREGA : 0;
+    const taxaAtual = (totalItens > 0 && tipoEntrega === "entrega") ? TAXA_ENTREGA : 0;
+    const totalGeral = subtotal + taxaAtual;
 
     contadorEl.textContent = totalItens;
     totalFlutuanteEl.textContent = formatarMoeda(totalGeral);
     subtotalEl.textContent = formatarMoeda(subtotal);
+    entregaEl.textContent = tipoEntrega === "retirada" ? "Grátis (Retirada)" : formatarMoeda(taxaAtual);
     totalEl.textContent = formatarMoeda(totalGeral);
 
     if (carrinho.length === 0) {
@@ -161,6 +170,19 @@ function atualizarCarrinho() {
     });
 }
 
+// Alternar exibição do campo de Endereço (Entrega vs Retirada)
+document.getElementById("tipo-entrega").addEventListener("change", (e) => {
+    const grupoEndereco = document.getElementById("grupo-endereco");
+    grupoEndereco.style.display = e.target.value === "entrega" ? "block" : "none";
+    atualizarCarrinho();
+});
+
+// Alternar exibição do campo de Troco (Dinheiro)
+document.getElementById("forma-pagamento").addEventListener("change", (e) => {
+    const grupoTroco = document.getElementById("grupo-troco");
+    grupoTroco.style.display = e.target.value === "Dinheiro" ? "block" : "none";
+});
+
 // Abrir e fechar modal do carrinho
 const modal = document.getElementById("modal-carrinho");
 document.getElementById("btn-abrir-carrinho").addEventListener("click", () => {
@@ -177,19 +199,32 @@ document.getElementById("btn-finalizar-whatsapp").addEventListener("click", () =
         return;
     }
 
+    const tipoEntrega = document.getElementById("tipo-entrega").value;
     const nome = document.getElementById("nome-cliente").value.trim();
     const endereco = document.getElementById("endereco-cliente").value.trim();
+    const pagamento = document.getElementById("forma-pagamento").value;
+    const troco = document.getElementById("valor-troco").value.trim();
     const obs = document.getElementById("observacoes-pedido").value.trim();
 
-    if (!nome || !endereco) {
-        alert("Por favor, preencha seu nome e endereço de entrega.");
+    if (!nome) {
+        alert("Por favor, preencha seu nome.");
         return;
     }
 
-    let mensagem = "*NOVO PEDIDO - BRAVA BURGER*\n\n";
+    if (tipoEntrega === "entrega" && !endereco) {
+        alert("Por favor, preencha seu endereço de entrega.");
+        return;
+    }
+
+    let mensagem = "*NOVO PEDIDO - " + NOME_LOJA + "*\n\n";
     mensagem += "*Cliente:* " + nome + "\n";
-    mensagem += "*Endereço:* " + endereco + "\n\n";
-    mensagem += "*Itens do Pedido:*\n";
+    mensagem += "*Tipo:* " + (tipoEntrega === "entrega" ? "🛵 Entrega (Delivery)" : "🏪 Retirada no Balcão") + "\n";
+
+    if (tipoEntrega === "entrega") {
+        mensagem += "*Endereço:* " + endereco + "\n";
+    }
+
+    mensagem += "\n*Itens do Pedido:*\n";
 
     let subtotal = 0;
     carrinho.forEach(item => {
@@ -198,10 +233,17 @@ document.getElementById("btn-finalizar-whatsapp").addEventListener("click", () =
         mensagem += "• " + item.quantidade + "x " + item.nome + " - " + formatarMoeda(totalItem) + "\n";
     });
 
-    const totalFinal = subtotal + TAXA_ENTREGA;
+    const taxaFinal = tipoEntrega === "entrega" ? TAXA_ENTREGA : 0;
+    const totalFinal = subtotal + taxaFinal;
+
     mensagem += "\n*Subtotal:* " + formatarMoeda(subtotal) + "\n";
-    mensagem += "*Taxa de Entrega:* " + formatarMoeda(TAXA_ENTREGA) + "\n";
-    mensagem += "*TOTAL A PAGAR:* " + formatarMoeda(totalFinal) + "\n";
+    mensagem += "*Taxa de Entrega:* " + (tipoEntrega === "entrega" ? formatarMoeda(taxaFinal) : "Grátis (Retirada)") + "\n";
+    mensagem += "*TOTAL A PAGAR:* " + formatarMoeda(totalFinal) + "\n\n";
+
+    mensagem += "*Pagamento:* " + pagamento + "\n";
+    if (pagamento === "Dinheiro") {
+        mensagem += "*Troco:* " + (troco ? "Para " + troco : "Não precisa de troco") + "\n";
+    }
 
     if (obs) {
         mensagem += "\n*Observações:* " + obs + "\n";
@@ -214,4 +256,3 @@ document.getElementById("btn-finalizar-whatsapp").addEventListener("click", () =
 
 // Inicializar
 renderizarCardapio();
-
