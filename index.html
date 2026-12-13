@@ -30,7 +30,6 @@
     </nav>
 
     <main class="container">
-        
         <section id="combos" class="categoria-secao">
             <h2>🔥 Combos e Promoções</h2>
             <div class="lista-produtos" id="lista-combos"></div>
@@ -55,14 +54,13 @@
             <h2>🥤 Bebidas & Sobremesas</h2>
             <div class="lista-produtos" id="lista-bebidas"></div>
         </section>
-
     </main>
 
     <button class="btn-carrinho-flutuante" id="btn-abrir-carrinho">
         <span>🛒 Ver Carrinho (<span id="contador-carrinho">0</span>)</span>
         <span id="total-flutuante">R$ 0,00</span>
     </button>
-    <!-- MODAL DE DETALHES, SABORES, ADICIONAIS E RETIRADAS -->
+    <!-- MODAL DE DETALHES DO PRODUTO -->
     <div class="modal-fundo" id="modal-produto">
         <div class="modal-conteudo modal-detalhe-conteudo">
             <button class="btn-fechar-flutuante" id="btn-fechar-produto">✕</button>
@@ -73,23 +71,8 @@
                 <h2 id="detalhe-nome">Nome do Produto</h2>
                 <p id="detalhe-descricao">Descrição completa do produto.</p>
 
-                <!-- SELEÇÃO ÚNICA (EX: SABOR DO REFRIGERANTE, SUCO OU COMBO) -->
-                <div id="detalhe-opcoes-container" class="detalhe-opcoes" style="display: none;">
-                    <label for="detalhe-select-opcao" id="detalhe-label-opcao">Escolha uma opção:</label>
-                    <select id="detalhe-select-opcao" class="select-vazio"></select>
-                </div>
-
-                <!-- ADICIONAIS PAGOS -->
-                <div id="detalhe-adicionais-container" class="detalhe-opcoes" style="display: none;">
-                    <label class="titulo-adicionais">➕ Turbine seu lanche (Adicionais):</label>
-                    <div id="lista-adicionais-checkbox" class="lista-adicionais"></div>
-                </div>
-
-                <!-- RETIRADA DE INGREDIENTES (GRÁTIS) -->
-                <div id="detalhe-retiradas-container" class="detalhe-opcoes" style="display: none;">
-                    <label class="titulo-adicionais">➖ Deseja retirar algum ingrediente?</label>
-                    <div id="lista-retiradas-checkbox" class="lista-adicionais"></div>
-                </div>
+                <div id="detalhe-opcoes-wrapper"></div>
+                <div id="detalhe-lanches-wrapper"></div>
 
                 <div class="detalhe-rodape">
                     <span class="detalhe-preco" id="detalhe-preco">R$ 0,00</span>
@@ -101,7 +84,7 @@
         </div>
     </div>
 
-    <!-- MODAL DO CARRINHO -->
+    <!-- MODAL DO CARRINHO (SEM CAMPO DE TELEFONE) -->
     <div class="modal-fundo" id="modal-carrinho">
         <div class="modal-conteudo">
             <div class="modal-topo">
@@ -120,15 +103,16 @@
                     <option value="retirada">🏪 Retirada no Balcão (Grátis)</option>
                 </select>
 
-                <label for="nome-cliente">Seu Nome:</label>
-                <input type="text" id="nome-cliente" placeholder="Ex: João Silva">
+                <div class="campo-grupo">
+                    <label for="nome-cliente">Seu Nome: *</label>
+                    <input type="text" id="nome-cliente" placeholder="Ex: João Silva">
+                    <span class="msg-erro-campo" id="erro-nome">Por favor, preencha seu nome.</span>
+                </div>
 
-                <label for="telefone-cliente">Seu WhatsApp / Telefone:</label>
-                <input type="tel" id="telefone-cliente" placeholder="Ex: (11) 99999-9999">
-
-                <div id="grupo-endereco">
-                    <label for="endereco-cliente">Endereço de Entrega:</label>
+                <div class="campo-grupo" id="grupo-endereco">
+                    <label for="endereco-cliente">Endereço de Entrega: *</label>
                     <input type="text" id="endereco-cliente" placeholder="Ex: Rua das Flores, 123 - Centro">
+                    <span class="msg-erro-campo" id="erro-endereco">Por favor, preencha o endereço de entrega.</span>
                 </div>
 
                 <label for="forma-pagamento">Forma de Pagamento:</label>

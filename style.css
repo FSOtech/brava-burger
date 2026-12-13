@@ -105,7 +105,6 @@ body {
     border-color: #ea580c;
     color: #ffffff;
 }
-
 /* Container e Faixas de Destaque das Categorias */
 .container {
     max-width: 900px;
@@ -199,7 +198,6 @@ body {
     transition: transform 0.3s ease;
 }
 
-/* Ajuste específico para Bebidas não cortarem o topo nem a base */
 .card-produto.card-bebida .card-img-wrapper {
     background-color: #141414;
 }
@@ -415,12 +413,39 @@ body {
     margin-bottom: 14px;
 }
 
+.bloco-lanche-combo {
+    background-color: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.bloco-lanche-titulo {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #c2410c;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 .detalhe-opcoes {
     background-color: #f9fafb;
     padding: 12px;
     border-radius: 10px;
     border: 1px solid #e5e7eb;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
+}
+
+.bloco-lanche-combo .detalhe-opcoes {
+    background-color: #ffffff;
+    margin-bottom: 10px;
+}
+
+.bloco-lanche-combo .detalhe-opcoes:last-child {
+    margin-bottom: 0;
 }
 
 .detalhe-opcoes label.titulo-adicionais,
@@ -437,7 +462,7 @@ body {
     padding: 10px;
     border: 1px solid #d1d5db;
     border-radius: 8px;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     background-color: #ffffff;
     font-weight: 600;
     color: #1f2937;
@@ -509,6 +534,7 @@ body {
     align-items: center;
     border-top: 1px solid #e5e7eb;
     padding-top: 16px;
+    margin-top: 6px;
 }
 
 .detalhe-preco {
@@ -521,7 +547,6 @@ body {
     padding: 12px 20px;
     font-size: 0.95rem;
 }
-
 /* Estilos do Modal do Carrinho */
 .modal-topo {
     display: flex;
@@ -562,6 +587,7 @@ body {
     font-size: 0.78rem;
     color: #6b7280;
     margin-top: 2px;
+    line-height: 1.35;
 }
 
 .item-carrinho-info span {
@@ -569,7 +595,7 @@ body {
     color: #16a34a;
     font-weight: 600;
     display: block;
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
 .controles-qtd {
@@ -591,8 +617,13 @@ body {
 .dados-entrega {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 16px;
+}
+
+.campo-grupo {
+    display: flex;
+    flex-direction: column;
 }
 
 .dados-entrega label {
@@ -612,6 +643,26 @@ body {
     border-radius: 8px;
     font-size: 0.9rem;
     background-color: #ffffff;
+}
+
+/* Destaque visual de campo obrigatório não preenchido */
+.dados-entrega input.campo-invalido,
+.dados-entrega select.campo-invalido {
+    border: 2px solid #ef4444 !important;
+    background-color: #fef2f2 !important;
+    outline: none;
+}
+
+.msg-erro-campo {
+    display: none;
+    color: #dc2626;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+.msg-erro-campo.ativo {
+    display: block;
 }
 
 .resumo-valores {
