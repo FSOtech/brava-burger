@@ -50,7 +50,40 @@
         <span>🛒 Ver Carrinho (<span id="contador-carrinho">0</span>)</span>
         <span id="total-flutuante">R$ 0,00</span>
     </button>
+    <!-- MODAL DE DETALHES, SABORES E ADICIONAIS DO PRODUTO -->
+    <div class="modal-fundo" id="modal-produto">
+        <div class="modal-conteudo modal-detalhe-conteudo">
+            <button class="btn-fechar-flutuante" id="btn-fechar-produto">✕</button>
+            <div class="detalhe-imagem-box">
+                <img id="detalhe-img" src="" alt="Foto do produto">
+            </div>
+            <div class="detalhe-info">
+                <h2 id="detalhe-nome">Nome do Produto</h2>
+                <p id="detalhe-descricao">Descrição completa do produto.</p>
 
+                <!-- SELEÇÃO ÚNICA (EX: SABOR DO REFRIGERANTE OU SUCO) -->
+                <div id="detalhe-opcoes-container" class="detalhe-opcoes" style="display: none;">
+                    <label for="detalhe-select-opcao" id="detalhe-label-opcao">Escolha uma opção:</label>
+                    <select id="detalhe-select-opcao" class="select-vazio"></select>
+                </div>
+
+                <!-- SELEÇÃO MÚLTIPLA (EX: ADICIONAIS DE CARNE, BACON, CHEDDAR) -->
+                <div id="detalhe-adicionais-container" class="detalhe-opcoes" style="display: none;">
+                    <label class="titulo-adicionais">Turbine seu lanche (Adicionais):</label>
+                    <div id="lista-adicionais-checkbox" class="lista-adicionais"></div>
+                </div>
+
+                <div class="detalhe-rodape">
+                    <span class="detalhe-preco" id="detalhe-preco">R$ 0,00</span>
+                    <button class="btn-adicionar btn-adicionar-grande" id="btn-detalhe-adicionar">
+                        + Adicionar ao Pedido
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DO CARRINHO -->
     <div class="modal-fundo" id="modal-carrinho">
         <div class="modal-conteudo">
             <div class="modal-topo">
