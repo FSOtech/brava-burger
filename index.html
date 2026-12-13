@@ -14,33 +14,45 @@
 
     <header class="cabecalho">
         <div class="cabecalho-conteudo">
-            <span class="status-loja">● Aberto agora</span>
+            <span class="status-loja" id="badge-status-loja">● Verificando horário...</span>
             <h1>Brava Burger</h1>
             <p class="slogan">Hambúrgueres artesanais feitos na brasa</p>
-            <p class="info-entrega">🕒 Entrega: 35–50 min &nbsp;|&nbsp; 🛵 Taxa fixa: R$ 6,00</p>
+            <p class="info-entrega">🕒 <span id="texto-horario">18:00 às 23:30</span> &nbsp;|&nbsp; 🛵 Entrega: 35–50 min (R$ 6,00)</p>
         </div>
     </header>
 
     <nav class="menu-categorias">
-        <a href="#hamburgueres">Hambúrgueres</a>
-        <a href="#acompanhamentos">Acompanhamentos</a>
-        <a href="#bebidas">Bebidas</a>
+        <a href="#combos">🔥 Combos</a>
+        <a href="#classicos">🍔 Clássicos</a>
+        <a href="#especiais">⭐ Especiais</a>
+        <a href="#acompanhamentos">🍟 Porções & Molhos</a>
+        <a href="#bebidas">🥤 Bebidas & Doces</a>
     </nav>
 
     <main class="container">
         
-        <section id="hamburgueres" class="categoria-secao">
-            <h2>Hambúrgueres Artesanais</h2>
-            <div class="lista-produtos" id="lista-hamburgueres"></div>
+        <section id="combos" class="categoria-secao">
+            <h2>🔥 Combos e Promoções</h2>
+            <div class="lista-produtos" id="lista-combos"></div>
+        </section>
+
+        <section id="classicos" class="categoria-secao">
+            <h2>🍔 Hambúrgueres Clássicos</h2>
+            <div class="lista-produtos" id="lista-classicos"></div>
+        </section>
+
+        <section id="especiais" class="categoria-secao">
+            <h2>⭐ Especiais da Casa & Veggie</h2>
+            <div class="lista-produtos" id="lista-especiais"></div>
         </section>
 
         <section id="acompanhamentos" class="categoria-secao">
-            <h2>Acompanhamentos</h2>
+            <h2>🍟 Acompanhamentos & Molhos</h2>
             <div class="lista-produtos" id="lista-acompanhamentos"></div>
         </section>
 
         <section id="bebidas" class="categoria-secao">
-            <h2>Bebidas</h2>
+            <h2>🥤 Bebidas & Sobremesas</h2>
             <div class="lista-produtos" id="lista-bebidas"></div>
         </section>
 
@@ -50,7 +62,7 @@
         <span>🛒 Ver Carrinho (<span id="contador-carrinho">0</span>)</span>
         <span id="total-flutuante">R$ 0,00</span>
     </button>
-    <!-- MODAL DE DETALHES, SABORES E ADICIONAIS DO PRODUTO -->
+    <!-- MODAL DE DETALHES, SABORES, ADICIONAIS E RETIRADAS -->
     <div class="modal-fundo" id="modal-produto">
         <div class="modal-conteudo modal-detalhe-conteudo">
             <button class="btn-fechar-flutuante" id="btn-fechar-produto">✕</button>
@@ -61,16 +73,22 @@
                 <h2 id="detalhe-nome">Nome do Produto</h2>
                 <p id="detalhe-descricao">Descrição completa do produto.</p>
 
-                <!-- SELEÇÃO ÚNICA (EX: SABOR DO REFRIGERANTE OU SUCO) -->
+                <!-- SELEÇÃO ÚNICA (EX: SABOR DO REFRIGERANTE, SUCO OU COMBO) -->
                 <div id="detalhe-opcoes-container" class="detalhe-opcoes" style="display: none;">
                     <label for="detalhe-select-opcao" id="detalhe-label-opcao">Escolha uma opção:</label>
                     <select id="detalhe-select-opcao" class="select-vazio"></select>
                 </div>
 
-                <!-- SELEÇÃO MÚLTIPLA (EX: ADICIONAIS DE CARNE, BACON, CHEDDAR) -->
+                <!-- ADICIONAIS PAGOS -->
                 <div id="detalhe-adicionais-container" class="detalhe-opcoes" style="display: none;">
-                    <label class="titulo-adicionais">Turbine seu lanche (Adicionais):</label>
+                    <label class="titulo-adicionais">➕ Turbine seu lanche (Adicionais):</label>
                     <div id="lista-adicionais-checkbox" class="lista-adicionais"></div>
+                </div>
+
+                <!-- RETIRADA DE INGREDIENTES (GRÁTIS) -->
+                <div id="detalhe-retiradas-container" class="detalhe-opcoes" style="display: none;">
+                    <label class="titulo-adicionais">➖ Deseja retirar algum ingrediente?</label>
+                    <div id="lista-retiradas-checkbox" class="lista-adicionais"></div>
                 </div>
 
                 <div class="detalhe-rodape">
@@ -105,6 +123,9 @@
                 <label for="nome-cliente">Seu Nome:</label>
                 <input type="text" id="nome-cliente" placeholder="Ex: João Silva">
 
+                <label for="telefone-cliente">Seu WhatsApp / Telefone:</label>
+                <input type="tel" id="telefone-cliente" placeholder="Ex: (11) 99999-9999">
+
                 <div id="grupo-endereco">
                     <label for="endereco-cliente">Endereço de Entrega:</label>
                     <input type="text" id="endereco-cliente" placeholder="Ex: Rua das Flores, 123 - Centro">
@@ -122,8 +143,8 @@
                     <input type="text" id="valor-troco" placeholder="Ex: R$ 50,00">
                 </div>
 
-                <label for="observacoes-pedido">Observações do Pedido (opcional):</label>
-                <textarea id="observacoes-pedido" rows="2" placeholder="Ex: Tirar cebola, ponto da carne bem passado..."></textarea>
+                <label for="observacoes-pedido">Observações Gerais (opcional):</label>
+                <textarea id="observacoes-pedido" rows="2" placeholder="Ex: Ponto da carne ao ponto, campainha não funciona..."></textarea>
             </div>
 
             <div class="resumo-valores">
