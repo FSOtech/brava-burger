@@ -12,9 +12,9 @@ const NOME_LOJA = "BRAVA BURGER";
 const TELEFONE_WHATSAPP = "5511993366811";
 const TAXA_ENTREGA = 6.00;
 
-const HORA_ABERTURA = 16.0;
+const HORA_ABERTURA = 10.0;
 const HORA_FECHAMENTO = 23.5;
-const TEXTO_HORARIO = "16:00 às 23:30";
+const TEXTO_HORARIO = "10:00 às 23:30";
 
 const ADICIONAIS_BURGER = congelarProfundo([
     { nome: "+1 Hambúrguer 180g na brasa", preco: 9.00 },
