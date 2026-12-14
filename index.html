@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://googleapis.com; font-src 'self' https://gstatic.com; img-src 'self' data:; connect-src 'self' https://whatsapp.com; object-src 'none'; base-uri 'self'; form-action 'self' https://whatsapp.com;">
     <title>Brava Burger | Cardápio Digital</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://googleapis.com">
@@ -17,7 +19,7 @@
             <span class="status-loja" id="badge-status-loja">● Verificando horário...</span>
             <h1>Brava Burger</h1>
             <p class="slogan">Hambúrgueres artesanais feitos na brasa</p>
-            <p class="info-entrega">🕒 <span id="texto-horario">18:00 às 23:30</span> &nbsp;|&nbsp; 🛵 Entrega: 35–50 min (R$ 6,00)</p>
+            <p class="info-entrega">🕒 <span id="texto-horario">16:00 às 23:30</span> &nbsp;|&nbsp; 🛵 Entrega: 35–50 min (R$ 6,00)</p>
         </div>
     </header>
 
@@ -84,7 +86,7 @@
         </div>
     </div>
 
-    <!-- MODAL DO CARRINHO (SEM CAMPO DE TELEFONE) -->
+    <!-- MODAL DO CARRINHO -->
     <div class="modal-fundo" id="modal-carrinho">
         <div class="modal-conteudo">
             <div class="modal-topo">
@@ -105,13 +107,13 @@
 
                 <div class="campo-grupo">
                     <label for="nome-cliente">Seu Nome: *</label>
-                    <input type="text" id="nome-cliente" placeholder="Ex: João Silva">
+                    <input type="text" id="nome-cliente" maxlength="60" autocomplete="name" placeholder="Ex: João Silva">
                     <span class="msg-erro-campo" id="erro-nome">Por favor, preencha seu nome.</span>
                 </div>
 
                 <div class="campo-grupo" id="grupo-endereco">
                     <label for="endereco-cliente">Endereço de Entrega: *</label>
-                    <input type="text" id="endereco-cliente" placeholder="Ex: Rua das Flores, 123 - Centro">
+                    <input type="text" id="endereco-cliente" maxlength="140" autocomplete="street-address" placeholder="Ex: Rua das Flores, 123 - Centro">
                     <span class="msg-erro-campo" id="erro-endereco">Por favor, preencha o endereço de entrega.</span>
                 </div>
 
@@ -124,11 +126,11 @@
 
                 <div id="grupo-troco" style="display: none;">
                     <label for="valor-troco">Troco para quanto? (deixe vazio se não precisar)</label>
-                    <input type="text" id="valor-troco" placeholder="Ex: R$ 50,00">
+                    <input type="text" id="valor-troco" maxlength="20" placeholder="Ex: R$ 50,00">
                 </div>
 
                 <label for="observacoes-pedido">Observações Gerais (opcional):</label>
-                <textarea id="observacoes-pedido" rows="2" placeholder="Ex: Ponto da carne ao ponto, campainha não funciona..."></textarea>
+                <textarea id="observacoes-pedido" rows="2" maxlength="200" placeholder="Ex: Ponto da carne ao ponto, campainha não funciona..."></textarea>
             </div>
 
             <div class="resumo-valores">

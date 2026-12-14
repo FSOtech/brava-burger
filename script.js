@@ -1,3 +1,13 @@
+"use strict";
+
+function congelarProfundo(obj) {
+    if (obj && typeof obj === "object" && !Object.isFrozen(obj)) {
+        Object.keys(obj).forEach(chave => congelarProfundo(obj[chave]));
+        Object.freeze(obj);
+    }
+    return obj;
+}
+
 const NOME_LOJA = "BRAVA BURGER";
 const TELEFONE_WHATSAPP = "5511993366811";
 const TAXA_ENTREGA = 6.00;
@@ -6,21 +16,21 @@ const HORA_ABERTURA = 16.0;
 const HORA_FECHAMENTO = 23.5;
 const TEXTO_HORARIO = "16:00 às 23:30";
 
-const ADICIONAIS_BURGER = [
+const ADICIONAIS_BURGER = congelarProfundo([
     { nome: "+1 Hambúrguer 180g na brasa", preco: 9.00 },
     { nome: "+ Bacon Crocante Defumado", preco: 5.00 },
     { nome: "+ Queijo Cheddar Cremoso", preco: 4.50 },
     { nome: "+ Maionese Verde da Casa", preco: 3.00 }
-];
+]);
 
-const RETIRADAS_BURGER = [
+const RETIRADAS_BURGER = congelarProfundo([
     "Sem cebola",
     "Sem picles",
     "Sem tomate",
     "Sem alface"
-];
+]);
 
-const produtos = [
+const produtos = congelarProfundo([
     {
         id: 101,
         categoria: "combos",
@@ -145,9 +155,20 @@ const produtos = [
         preco: 12.90,
         imagem: "img/brownie.jpg"
     }
-];
+]);
 
 let carrinho = [];
+
+function sanitizarTexto(texto, tamanhoMaximo = 140) {
+    if (typeof texto !== "string") return "";
+    return texto
+        .replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
+        .replace(/[<>]/g, "")
+        .replace(/\*/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, tamanhoMaximo);
+}
 function verificarHorarioFuncionamento() {
     const badge = document.getElementById("badge-status-loja");
     const horarioEl = document.getElementById("texto-horario");
@@ -183,25 +204,63 @@ function renderizarCardapio() {
         const precisaAbrirModal = temOpcoes || temAdicionais || temRetiradas;
 
         const textoBotao = temOpcoes ? "Escolher" : (temAdicionais || temRetiradas ? "+ Montar" : "+ Adicionar");
-        const acaoBotao = precisaAbrirModal ? `abrirDetalhesProduto(${produto.id})` : `adicionarAoCarrinho(${produto.id})`;
         const textoBadge = temOpcoes ? "🔍 Personalizar" : (temAdicionais ? "🍔 Personalizar" : "🔍 Ver detalhes");
 
         const card = document.createElement("div");
         card.className = "card-produto" + (produto.categoria === "bebidas" ? " card-bebida" : "");
-        card.innerHTML = `
-            <div class="card-img-wrapper" onclick="abrirDetalhesProduto(${produto.id})">
-                <img src="${produto.imagem}" alt="${produto.nome}" loading="lazy">
-                <span class="badge-ver-mais">${textoBadge}</span>
-            </div>
-            <div class="card-info">
-                <h3 onclick="abrirDetalhesProduto(${produto.id})">${produto.nome}</h3>
-                <p>${produto.descricao}</p>
-                <div class="card-rodape">
-                    <span class="preco">${formatarMoeda(produto.preco)}</span>
-                    <button class="btn-adicionar" onclick="${acaoBotao}">${textoBotao}</button>
-                </div>
-            </div>
-        `;
+
+        const imgWrapper = document.createElement("div");
+        imgWrapper.className = "card-img-wrapper";
+        imgWrapper.addEventListener("click", () => abrirDetalhesProduto(produto.id));
+
+        const img = document.createElement("img");
+        img.src = produto.imagem;
+        img.alt = produto.nome;
+        img.loading = "lazy";
+
+        const badge = document.createElement("span");
+        badge.className = "badge-ver-mais";
+        badge.textContent = textoBadge;
+
+        imgWrapper.appendChild(img);
+        imgWrapper.appendChild(badge);
+
+        const cardInfo = document.createElement("div");
+        cardInfo.className = "card-info";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = produto.nome;
+        titulo.addEventListener("click", () => abrirDetalhesProduto(produto.id));
+
+        const desc = document.createElement("p");
+        desc.textContent = produto.descricao;
+
+        const rodape = document.createElement("div");
+        rodape.className = "card-rodape";
+
+        const preco = document.createElement("span");
+        preco.className = "preco";
+        preco.textContent = formatarMoeda(produto.preco);
+
+        const btnAdicionar = document.createElement("button");
+        btnAdicionar.className = "btn-adicionar";
+        btnAdicionar.textContent = textoBotao;
+        btnAdicionar.addEventListener("click", () => {
+            if (precisaAbrirModal) {
+                abrirDetalhesProduto(produto.id);
+            } else {
+                adicionarAoCarrinho(produto.id);
+            }
+        });
+
+        rodape.appendChild(preco);
+        rodape.appendChild(btnAdicionar);
+        cardInfo.appendChild(titulo);
+        cardInfo.appendChild(desc);
+        cardInfo.appendChild(rodape);
+
+        card.appendChild(imgWrapper);
+        card.appendChild(cardInfo);
         container.appendChild(card);
     });
 }
@@ -251,14 +310,15 @@ function abrirDetalhesProduto(id) {
             select.appendChild(opt);
         });
 
-        select.onchange = () => {
+        select.addEventListener("change", () => {
             select.className = select.value === "" ? "select-vazio select-bebida-item" : "select-bebida-item";
-        };
+        });
 
         box.appendChild(label);
         box.appendChild(select);
         opcoesWrapper.appendChild(box);
     }
+
     const lanchesWrapper = document.getElementById("detalhe-lanches-wrapper");
     lanchesWrapper.innerHTML = "";
 
@@ -281,21 +341,39 @@ function abrirDetalhesProduto(id) {
         if (temAdicionais) {
             const boxAdic = document.createElement("div");
             boxAdic.className = "detalhe-opcoes";
-            boxAdic.innerHTML = `<label class="titulo-adicionais">➕ Adicionais (${qtdLanches > 1 ? "Lanche " + (l + 1) : "Turbine seu lanche"}):</label>`;
+
+            const labelTitulo = document.createElement("label");
+            labelTitulo.className = "titulo-adicionais";
+            labelTitulo.textContent = `➕ Adicionais (${qtdLanches > 1 ? "Lanche " + (l + 1) : "Turbine seu lanche"}):`;
+            boxAdic.appendChild(labelTitulo);
 
             const listaAdic = document.createElement("div");
             listaAdic.className = "lista-adicionais";
 
-            produto.adicionais.forEach(adicional => {
+            produto.adicionais.forEach((adicional, idxAdic) => {
                 const itemLabel = document.createElement("label");
                 itemLabel.className = "item-adicional";
-                itemLabel.innerHTML = `
-                    <div class="item-adicional-esquerda">
-                        <input type="checkbox" class="cb-adicional-item" data-lanche="${l}" data-preco="${adicional.preco}" data-nome="${adicional.nome}">
-                        <span>${adicional.nome}</span>
-                    </div>
-                    <span class="item-adicional-preco">+ ${formatarMoeda(adicional.preco)}</span>
-                `;
+
+                const esq = document.createElement("div");
+                esq.className = "item-adicional-esquerda";
+
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.className = "cb-adicional-item";
+                cb.dataset.lanche = l;
+                cb.dataset.indice = idxAdic;
+
+                const spanNome = document.createElement("span");
+                spanNome.textContent = adicional.nome;
+
+                const spanPreco = document.createElement("span");
+                spanPreco.className = "item-adicional-preco";
+                spanPreco.textContent = `+ ${formatarMoeda(adicional.preco)}`;
+
+                esq.appendChild(cb);
+                esq.appendChild(spanNome);
+                itemLabel.appendChild(esq);
+                itemLabel.appendChild(spanPreco);
                 listaAdic.appendChild(itemLabel);
             });
 
@@ -306,39 +384,60 @@ function abrirDetalhesProduto(id) {
         if (temRetiradas) {
             const boxRet = document.createElement("div");
             boxRet.className = "detalhe-opcoes";
-            boxRet.innerHTML = `<label class="titulo-adicionais">➖ Retirar ingredientes (${qtdLanches > 1 ? "Lanche " + (l + 1) : "Opcional"}):</label>`;
+
+            const labelTitulo = document.createElement("label");
+            labelTitulo.className = "titulo-adicionais";
+            labelTitulo.textContent = `➖ Retirar ingredientes (${qtdLanches > 1 ? "Lanche " + (l + 1) : "Opcional"}):`;
+            boxRet.appendChild(labelTitulo);
 
             const listaRet = document.createElement("div");
             listaRet.className = "lista-adicionais";
 
-            produto.retiradas.forEach(itemRetirar => {
+            produto.retiradas.forEach((itemRetirar, idxRet) => {
                 const itemLabel = document.createElement("label");
                 itemLabel.className = "item-adicional";
-                itemLabel.innerHTML = `
-                    <div class="item-adicional-esquerda">
-                        <input type="checkbox" class="cb-retirada-item" data-lanche="${l}" data-retirar="${itemRetirar}">
-                        <span>${itemRetirar}</span>
-                    </div>
-                    <span class="item-retirada-tag">Grátis</span>
-                `;
+
+                const esq = document.createElement("div");
+                esq.className = "item-adicional-esquerda";
+
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.className = "cb-retirada-item";
+                cb.dataset.lanche = l;
+                cb.dataset.indice = idxRet;
+
+                const spanNome = document.createElement("span");
+                spanNome.textContent = itemRetirar;
+
+                const spanTag = document.createElement("span");
+                spanTag.className = "item-retirada-tag";
+                spanTag.textContent = "Grátis";
+
+                esq.appendChild(cb);
+                esq.appendChild(spanNome);
+                itemLabel.appendChild(esq);
+                itemLabel.appendChild(spanTag);
                 listaRet.appendChild(itemLabel);
             });
 
             boxRet.appendChild(listaRet);
-            containerAlvo.appendChild(boxRet);
-        }
-
-        if (qtdLanches > 1) {
-            lanchesWrapper.appendChild(containerAlvo);
-        }
-    }
-
+containerAlvo.appendChild(boxRet);
+}
+if (qtdLanches > 1) {
+lanchesWrapper.appendChild(containerAlvo);
+}
+}
     const todosCheckboxesAdic = lanchesWrapper.querySelectorAll(".cb-adicional-item");
     todosCheckboxesAdic.forEach(cb => {
         cb.addEventListener("change", () => {
             let somaExtras = 0;
             todosCheckboxesAdic.forEach(item => {
-                if (item.checked) somaExtras += parseFloat(item.dataset.preco);
+                if (item.checked) {
+                    const idx = parseInt(item.dataset.indice, 10);
+                    if (produto.adicionais && produto.adicionais[idx]) {
+                        somaExtras += produto.adicionais[idx].preco;
+                    }
+                }
             });
             precoEl.textContent = formatarMoeda(produto.preco + somaExtras);
         });
@@ -350,7 +449,7 @@ function abrirDetalhesProduto(id) {
         const bebidasEscolhidas = [];
 
         for (let i = 0; i < selectsBebidas.length; i++) {
-            if (!selectsBebidas[i].value) {
+            if (!selectsBebidas[i].value || !produto.opcoes.includes(selectsBebidas[i].value)) {
                 alert(selectsBebidas.length > 1
                     ? `Por favor, selecione o sabor da Bebida ${i + 1}.`
                     : "Por favor, selecione o sabor antes de adicionar ao pedido.");
@@ -368,35 +467,41 @@ function abrirDetalhesProduto(id) {
             const itensLanche = [];
 
             lanchesWrapper.querySelectorAll(`.cb-adicional-item[data-lanche="${l}"]:checked`).forEach(cb => {
-                itensLanche.push(cb.dataset.nome);
-                valorTotalExtras += parseFloat(cb.dataset.preco);
+                const idx = parseInt(cb.dataset.indice, 10);
+                if (produto.adicionais && produto.adicionais[idx]) {
+                    itensLanche.push(produto.adicionais[idx].nome);
+                    valorTotalExtras += produto.adicionais[idx].preco;
+                }
             });
 
             lanchesWrapper.querySelectorAll(`.cb-retirada-item[data-lanche="${l}"]:checked`).forEach(cb => {
-                itensLanche.push("- " + cb.dataset.retirar);
+                const idx = parseInt(cb.dataset.indice, 10);
+                if (produto.retiradas && produto.retiradas[idx]) {
+                    itensLanche.push("- " + produto.retiradas[idx]);
+                }
             });
 
             if (itensLanche.length > 0) {
                 if (qtdLanches > 1) {
-                    linhasCarrinho.push(`<strong>Lanche ${l + 1}:</strong> ${itensLanche.join(", ")}`);
+                    linhasCarrinho.push({ titulo: `Lanche ${l + 1}: `, texto: itensLanche.join(", ") });
                     linhasWhatsApp.push(`   *Lanche ${l + 1}:*\n     ${itensLanche.join("\n     ")}`);
                 } else {
-                    linhasCarrinho.push(itensLanche.join(", "));
+                    linhasCarrinho.push({ titulo: "", texto: itensLanche.join(", ") });
                     linhasWhatsApp.push(`   ${itensLanche.join("\n   ")}`);
                 }
             }
         }
 
         const opcaoTexto = bebidasEscolhidas.join(" + ");
-        const detalhesCarrinhoHTML = linhasCarrinho.join("<br>");
         const detalhesZapTexto = linhasWhatsApp.join("\n");
 
-        adicionarAoCarrinho(produto.id, opcaoTexto, valorTotalExtras, detalhesCarrinhoHTML, detalhesZapTexto);
+        adicionarAoCarrinho(produto.id, opcaoTexto, valorTotalExtras, linhasCarrinho, detalhesZapTexto);
         document.getElementById("modal-produto").classList.remove("ativo");
     };
 
     document.getElementById("modal-produto").classList.add("ativo");
 }
+
 const modalProduto = document.getElementById("modal-produto");
 const btnFecharProduto = document.getElementById("btn-fechar-produto");
 if (btnFecharProduto && modalProduto) {
@@ -409,12 +514,11 @@ if (btnFecharProduto && modalProduto) {
         }
     });
 }
-
-function adicionarAoCarrinho(id, opcaoTexto = "", valorExtras = 0, detalhesHTML = "", detalhesZap = "") {
+function adicionarAoCarrinho(id, opcaoTexto = "", valorExtras = 0, detalhesLinhas = [], detalhesZap = "") {
     const produto = produtos.find(p => p.id === id);
     if (!produto) return;
 
-    const precoUnitarioTotal = produto.preco + valorExtras;
+    const precoUnitarioTotal = Number((produto.preco + valorExtras).toFixed(2));
     const chaveItem = `${id}|${opcaoTexto}|${detalhesZap}`;
     const nomeExibicao = opcaoTexto ? `${produto.nome} (${opcaoTexto})` : produto.nome;
     const itemExistente = carrinho.find(item => item.chave === chaveItem);
@@ -426,9 +530,9 @@ function adicionarAoCarrinho(id, opcaoTexto = "", valorExtras = 0, detalhesHTML 
             chave: chaveItem,
             id: produto.id,
             nome: nomeExibicao,
-            extrasHTML: detalhesHTML,
+            extrasLinhas: Array.isArray(detalhesLinhas) ? detalhesLinhas : [],
             extrasZap: detalhesZap,
-            preco: precoUnitarioTotal,
+            precoUnitario: precoUnitarioTotal,
             quantidade: 1
         });
     }
@@ -436,14 +540,14 @@ function adicionarAoCarrinho(id, opcaoTexto = "", valorExtras = 0, detalhesHTML 
     atualizarCarrinho();
 }
 
-function alterarQuantidade(chave, delta) {
-    const item = carrinho.find(i => i.chave === chave);
+function alterarQuantidade(indice, delta) {
+    const item = carrinho[indice];
     if (!item) return;
 
     item.quantidade += delta;
 
     if (item.quantidade <= 0) {
-        carrinho = carrinho.filter(i => i.chave !== chave);
+        carrinho.splice(indice, 1);
     }
 
     atualizarCarrinho();
@@ -460,7 +564,7 @@ function atualizarCarrinho() {
 
     const tipoEntrega = selectEntrega ? selectEntrega.value : "entrega";
     const totalItens = carrinho.reduce((soma, item) => soma + item.quantidade, 0);
-    const subtotal = carrinho.reduce((soma, item) => soma + (item.preco * item.quantidade), 0);
+    const subtotal = carrinho.reduce((soma, item) => soma + (item.precoUnitario * item.quantidade), 0);
     const taxaAtual = (totalItens > 0 && tipoEntrega === "entrega") ? TAXA_ENTREGA : 0;
     const totalGeral = subtotal + taxaAtual;
 
@@ -474,32 +578,71 @@ function atualizarCarrinho() {
 
     if (!listaItensEl) return;
 
+    listaItensEl.innerHTML = "";
+
     if (carrinho.length === 0) {
-        listaItensEl.innerHTML = '<p class="carrinho-vazio">Seu carrinho está vazio.</p>';
+        const pVazio = document.createElement("p");
+        pVazio.className = "carrinho-vazio";
+        pVazio.textContent = "Seu carrinho está vazio.";
+        listaItensEl.appendChild(pVazio);
         return;
     }
 
-    listaItensEl.innerHTML = "";
-    carrinho.forEach(item => {
+    carrinho.forEach((item, index) => {
         const div = document.createElement("div");
         div.className = "item-carrinho";
-        const linhaExtras = item.extrasHTML ? `<div class="item-carrinho-extras">${item.extrasHTML}</div>` : "";
-        div.innerHTML = `
-            <div class="item-carrinho-info">
-                <h4>${item.nome}</h4>
-                ${linhaExtras}
-                <span>${formatarMoeda(item.preco * item.quantidade)}</span>
-            </div>
-            <div class="controles-qtd">
-                <button class="btn-qtd" onclick="alterarQuantidade('${item.chave}', -1)">-</button>
-                <span>${item.quantidade}</span>
-                <button class="btn-qtd" onclick="alterarQuantidade('${item.chave}', 1)">+</button>
-            </div>
-        `;
+
+        const infoDiv = document.createElement("div");
+        infoDiv.className = "item-carrinho-info";
+
+        const h4 = document.createElement("h4");
+        h4.textContent = item.nome;
+        infoDiv.appendChild(h4);
+
+        if (item.extrasLinhas && item.extrasLinhas.length > 0) {
+            const extrasDiv = document.createElement("div");
+            extrasDiv.className = "item-carrinho-extras";
+            item.extrasLinhas.forEach((linha, idxLinha) => {
+                if (idxLinha > 0) extrasDiv.appendChild(document.createElement("br"));
+                if (linha.titulo) {
+                    const strong = document.createElement("strong");
+                    strong.textContent = linha.titulo;
+                    extrasDiv.appendChild(strong);
+                }
+                extrasDiv.appendChild(document.createTextNode(linha.texto));
+            });
+            infoDiv.appendChild(extrasDiv);
+        }
+
+        const spanPreco = document.createElement("span");
+        spanPreco.textContent = formatarMoeda(item.precoUnitario * item.quantidade);
+        infoDiv.appendChild(spanPreco);
+
+        const controlesDiv = document.createElement("div");
+        controlesDiv.className = "controles-qtd";
+
+        const btnMenos = document.createElement("button");
+        btnMenos.className = "btn-qtd";
+        btnMenos.textContent = "-";
+        btnMenos.addEventListener("click", () => alterarQuantidade(index, -1));
+
+        const spanQtd = document.createElement("span");
+        spanQtd.textContent = item.quantidade;
+
+        const btnMais = document.createElement("button");
+        btnMais.className = "btn-qtd";
+        btnMais.textContent = "+";
+        btnMais.addEventListener("click", () => alterarQuantidade(index, 1));
+
+        controlesDiv.appendChild(btnMenos);
+        controlesDiv.appendChild(spanQtd);
+        controlesDiv.appendChild(btnMais);
+
+        div.appendChild(infoDiv);
+        div.appendChild(controlesDiv);
         listaItensEl.appendChild(div);
     });
 }
-
 const inputNome = document.getElementById("nome-cliente");
 const erroNome = document.getElementById("erro-nome");
 if (inputNome) {
@@ -566,24 +709,26 @@ if (btnFinalizar) {
             return;
         }
 
-        const tipoEntrega = document.getElementById("tipo-entrega").value;
-        const nome = inputNome ? inputNome.value.trim() : "";
-        const endereco = inputEndereco ? inputEndereco.value.trim() : "";
-        const pagamento = document.getElementById("forma-pagamento").value;
-        const troco = document.getElementById("valor-troco").value.trim();
-        const obs = document.getElementById("observacoes-pedido").value.trim();
+        const tipoEntrega = document.getElementById("tipo-entrega").value === "retirada" ? "retirada" : "entrega";
+        const nome = sanitizarTexto(inputNome ? inputNome.value : "", 60);
+        const endereco = sanitizarTexto(inputEndereco ? inputEndereco.value : "", 140);
+        const formasPermitidas = ["Pix", "Cartão na Entrega", "Dinheiro"];
+        const pagamentoRaw = document.getElementById("forma-pagamento").value;
+        const pagamento = formasPermitidas.includes(pagamentoRaw) ? pagamentoRaw : "Pix";
+        const troco = sanitizarTexto(document.getElementById("valor-troco").value, 20);
+        const obs = sanitizarTexto(document.getElementById("observacoes-pedido").value, 200);
 
         let temErro = false;
         let primeiroCampoErro = null;
 
-        if (!nome) {
+        if (nome.length < 2) {
             if (inputNome) inputNome.classList.add("campo-invalido");
             if (erroNome) erroNome.classList.add("ativo");
             temErro = true;
             primeiroCampoErro = inputNome;
         }
 
-        if (tipoEntrega === "entrega" && !endereco) {
+        if (tipoEntrega === "entrega" && endereco.length < 5) {
             if (inputEndereco) inputEndereco.classList.add("campo-invalido");
             if (erroEndereco) erroEndereco.classList.add("ativo");
             temErro = true;
@@ -613,16 +758,22 @@ if (btnFinalizar) {
 
         let subtotal = 0;
         carrinho.forEach(item => {
-            const totalItem = item.preco * item.quantidade;
+            const produtoOriginal = produtos.find(p => p.id === item.id);
+            if (!produtoOriginal) return;
+
+            const qtdSegura = Math.max(1, Math.min(50, Math.floor(Number(item.quantidade) || 1)));
+            const precoSeguro = Number(item.precoUnitario) >= produtoOriginal.preco ? Number(item.precoUnitario) : produtoOriginal.preco;
+            const totalItem = Number((precoSeguro * qtdSegura).toFixed(2));
+
             subtotal += totalItem;
-            mensagem += "• " + item.quantidade + "x " + item.nome + " - " + formatarMoeda(totalItem) + "\n";
+            mensagem += "• " + qtdSegura + "x " + item.nome + " - " + formatarMoeda(totalItem) + "\n";
             if (item.extrasZap) {
                 mensagem += item.extrasZap + "\n";
             }
         });
 
         const taxaFinal = tipoEntrega === "entrega" ? TAXA_ENTREGA : 0;
-        const totalFinal = subtotal + taxaFinal;
+        const totalFinal = Number((subtotal + taxaFinal).toFixed(2));
 
         mensagem += "\n*Subtotal:* " + formatarMoeda(subtotal) + "\n";
         mensagem += "*Taxa de Entrega:* " + (tipoEntrega === "entrega" ? formatarMoeda(taxaFinal) : "Grátis (Retirada)") + "\n";
