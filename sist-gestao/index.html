@@ -3,11 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
+  
   <title>Gestão & PDV | Painel do Lojista</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <!-- TELA DE BLOQUEIO POR SENHA (ZERO DADOS PESSOAIS) -->
+  <div id="tela-login" class="login-overlay">
+    <div class="login-card">
+      <div class="brand-logo" style="margin: 0 auto 14px; width:56px; height:56px; font-size:1.8rem;" id="login-icone">🍔</div>
+      <h2 id="login-nome-loja">Brava Burguer</h2>
+      <p class="muted" style="margin: 6px 0 18px;">Acesso restrito ao lojista. Digite a senha da loja:</p>
+      <form id="form-login">
+        <input type="password" id="login-senha" class="input-dark" placeholder="••••••••" required>
+        <button type="submit" id="btn-entrar-loja" class="btn-finish">🔓 Acessar Sistema</button>
+      </form>
+      <p id="login-erro" class="text-danger hidden" style="margin-top:12px; font-size:0.85rem;"></p>
+    </div>
+  </div>
 
   <div class="app-layout">
     <aside class="sidebar" id="sidebar">
@@ -30,8 +44,8 @@
       <div class="sidebar-footer">
         <span class="status-dot"></span>
         <div class="footer-text">
-          <strong>Save Automático</strong>
-          <small>Armazenamento Local</small>
+          <strong>Nuvem Sincronizada</strong>
+          <small>PC & Celular ao vivo</small>
         </div>
       </div>
     </aside>
@@ -268,7 +282,7 @@
           <div class="dark-card" style="max-width: 650px;">
             <h2>🛡️ Backup & Segurança dos Dados</h2>
             <p class="muted" style="margin: 10px 0 18px;">
-              Seus dados são salvos automaticamente a cada clique neste navegador. Baixe uma cópia semanal para guardar com segurança ou enviar ao suporte.
+              Seus dados são sincronizados na nuvem entre PC e celular. Baixe uma cópia semanal em arquivo para guardar com segurança extra.
             </p>
 
             <div class="backup-btns">
@@ -312,6 +326,10 @@
     </div>
   </div>
 
+  <!-- Bibliotecas Oficiais do Google Firebase (Auth + Firestore) -->
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
   <script src="script.js"></script>
 </body>
 </html>
