@@ -16,7 +16,7 @@ const firebaseConfig = {
   appId: "1:613236610953:web:8d71f0ac0d7db461fc3358"
 };
 
-let auth, db, docLoja;
+let auth, db, docLoja, promessaFirebase = null;
 
 function carregarSdkFirebase(arquivo) {
   return new Promise((resolve, reject) => {
@@ -29,16 +29,21 @@ function carregarSdkFirebase(arquivo) {
   });
 }
 
-async function iniciarFirebase() {
-  await carregarSdkFirebase("firebase-app-compat.js");
-  await carregarSdkFirebase("firebase-auth-compat.js");
-  await carregarSdkFirebase("firebase-firestore-compat.js");
+function iniciarFirebase() {
+  if (promessaFirebase) return promessaFirebase;
+  promessaFirebase = (async () => {
+    await carregarSdkFirebase("firebase-app-compat.js");
+    await carregarSdkFirebase("firebase-auth-compat.js");
+    await carregarSdkFirebase("firebase-firestore-compat.js");
 
-  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-  auth = firebase.auth();
-  db = firebase.firestore();
-  docLoja = db.collection("lojas").doc(ID_LOJA);
-  registrarObservadorAuth();
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+    docLoja = db.collection("lojas").doc(ID_LOJA);
+    registrarObservadorAuth();
+  })();
+  return promessaFirebase;
 }
 
 const ICONES_CATEGORIA = {
@@ -57,9 +62,8 @@ document.getElementById("nome-loja-titulo").textContent = NOME_LOJA;
 document.getElementById("logo-sigla").textContent = ICONE_LOJA;
 document.getElementById("login-nome-loja").textContent = NOME_LOJA;
 document.getElementById("login-icone").textContent = ICONE_LOJA;
-
 /* =========================================================
-   LOGIN APENAS COM SENHA & SINCRONIZAÇÃO EM TEMPO REAL
+   LOGIN APENAS COM SENHA, LOGOUT & SINCRONIZAÇÃO EM TEMPO REAL
    ========================================================= */
 document.getElementById("form-login").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -72,18 +76,25 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
   msgErro.classList.add("hidden");
 
   try {
-    if (!auth) await iniciarFirebase();
+    await iniciarFirebase();
     await auth.signInWithEmailAndPassword(`${ID_LOJA}@sistema.local`, senha);
+    document.getElementById("login-senha").value = "";
   } catch (err) {
     console.error("Erro Firebase:", err);
     const isSenhaErrada = err.code === "auth/wrong-password" || err.code === "auth/invalid-credential" || err.code === "auth/user-not-found";
     msgErro.textContent = isSenhaErrada
       ? "❌ Senha incorreta. Tente novamente."
-      : `⚠️ Erro (${err.code || "verifique a internet/CSP"}).`;
+      : `⚠️ Erro (${err.code || "verifique a internet"}).`;
     msgErro.classList.remove("hidden");
   } finally {
     btn.disabled = false;
     btn.textContent = "🔓 Acessar Sistema";
+  }
+});
+
+document.getElementById("btn-sair-loja").addEventListener("click", async () => {
+  if (auth && confirm("Deseja trancar e sair do sistema?")) {
+    await auth.signOut();
   }
 });
 
@@ -98,14 +109,14 @@ function registrarObservadorAuth() {
   });
 }
 
-iniciarFirebase().catch((err) => console.error("Falha ao carregar Firebase:", err));
-
 function iniciarSincronizacaoTempoReal() {
   docLoja.onSnapshot((snapshot) => {
     if (snapshot.exists) {
       const dados = snapshot.data();
       produtos = Array.isArray(dados.produtos) ? dados.produtos : [];
-      movimentacoes = Array.isArray(dados.movimentacoes) ? dados.movimentacoes : [];
+      movimentacoes = Array.isArray(dados.movimentacoes)
+        ? [...dados.movimentacoes].sort((a, b) => (b.id || 0) - (a.id || 0))
+        : [];
     }
     renderizarProdutos();
     atualizarFinanceiro();
@@ -113,10 +124,19 @@ function iniciarSincronizacaoTempoReal() {
     console.error("Erro Firestore onSnapshot:", err);
   });
 }
+function salvarProdutosNuvem() {
+  if (!docLoja) return;
+  docLoja.set({ produtos }, { merge: true }).catch(() => {
+    alert("⚠️ Offline: alteração salva localmente e será enviada assim que a internet voltar.");
+  });
+}
 
-function salvarDados() {
-  docLoja.set({ produtos, movimentacoes }, { merge: true }).catch(() => {
-    alert("⚠️ Sem internet: não foi possível sincronizar agora.");
+function registrarMovimentacaoNuvem(novaMov) {
+  if (!docLoja) return;
+  docLoja.set({
+    movimentacoes: firebase.firestore.FieldValue.arrayUnion(novaMov)
+  }, { merge: true }).catch(() => {
+    alert("⚠️ Offline: registro salvo localmente e será sincronizado assim que a internet voltar.");
   });
 }
 
@@ -139,7 +159,7 @@ setInterval(atualizarRelogio, 15000);
 function limparTexto(texto) {
   const div = document.createElement("div");
   div.textContent = String(texto || "").trim();
-  return div.innerHTML;
+  return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function formatarMoeda(valor) {
@@ -147,7 +167,9 @@ function formatarMoeda(valor) {
 }
 
 function arredondar(valor) {
-  return Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
+  const num = Number(valor);
+  if (!Number.isFinite(num)) return 0;
+  return Math.round((num + Number.EPSILON) * 100) / 100;
 }
 
 document.querySelectorAll(".nav-btn").forEach((botao) => {
@@ -159,6 +181,7 @@ document.querySelectorAll(".nav-btn").forEach((botao) => {
     document.getElementById(`tab-${botao.getAttribute("data-tab")}`).classList.add("active");
   });
 });
+
 /* =========================================================
    MONTADOR INTELIGENTE DE COMBOS (1x a 4x + OPÇÕES PERMITIDAS)
    ========================================================= */
@@ -183,13 +206,14 @@ function montarCheckboxes(containerId, listaItens, titulo, marcadosSalvos = null
     box.innerHTML = `<small>Cadastre itens nessa categoria primeiro para limitar as opções.</small>`;
     return;
   }
-  box.innerHTML = `<small>${titulo} (marque os permitidos neste combo):</small>` +
+  box.innerHTML = `<small>${limparTexto(titulo)} (marque os permitidos neste combo):</small>` +
     listaItens.map((item) => {
+      const nomeSeguro = limparTexto(item.nome);
       const checked = marcadosSalvos ? marcadosSalvos.includes(item.nome) : true;
       return `
         <label class="check-item">
-          <input type="checkbox" value="${item.nome}" ${checked ? "checked" : ""}>
-          <span>${item.nome} (${formatarMoeda(item.preco)})</span>
+          <input type="checkbox" value="${nomeSeguro}" ${checked ? "checked" : ""}>
+          <span>${nomeSeguro} (${formatarMoeda(item.preco)})</span>
         </label>
       `;
     }).join("");
@@ -201,15 +225,15 @@ function preencherOpcoesCombo(comboExistente = null) {
   const bebidas = produtos.filter((p) => p.categoria === "Bebidas");
 
   selPrincipal.innerHTML = `<option value="ESCOLHA_CAIXA" data-preco="0">🔄 Cliente escolhe no caixa</option>` +
-    principais.map((p) => `<option value="${p.nome}" data-preco="${p.preco}">${p.nome} (${formatarMoeda(p.preco)})</option>`).join("");
+    principais.map((p) => `<option value="${limparTexto(p.nome)}" data-preco="${Number(p.preco) || 0}">${limparTexto(p.nome)} (${formatarMoeda(p.preco)})</option>`).join("");
 
   selAcomp.innerHTML = `<option value="Sem acompanhamento" data-preco="0">Sem acompanhamento</option>` +
     `<option value="ESCOLHA_CAIXA" data-preco="0">🔄 Cliente escolhe no caixa</option>` +
-    acomps.map((p) => `<option value="${p.nome}" data-preco="${p.preco}">${p.nome} (${formatarMoeda(p.preco)})</option>`).join("");
+    acomps.map((p) => `<option value="${limparTexto(p.nome)}" data-preco="${Number(p.preco) || 0}">${limparTexto(p.nome)} (${formatarMoeda(p.preco)})</option>`).join("");
 
   selBebida.innerHTML = `<option value="Sem bebida" data-preco="0">Sem bebida</option>` +
     `<option value="ESCOLHA_CAIXA" data-preco="0">🔄 Cliente escolhe no caixa</option>` +
-    bebidas.map((p) => `<option value="${p.nome}" data-preco="${p.preco}">${p.nome} (${formatarMoeda(p.preco)})</option>`).join("");
+    bebidas.map((p) => `<option value="${limparTexto(p.nome)}" data-preco="${Number(p.preco) || 0}">${limparTexto(p.nome)} (${formatarMoeda(p.preco)})</option>`).join("");
 
   if (comboExistente) {
     document.getElementById("combo-qtd-principal").value = comboExistente.principal?.qtd || 1;
@@ -297,7 +321,7 @@ function iniciarEdicaoProduto(id) {
   idEmEdicao = id;
   document.getElementById("prod-nome").value = prod.nome;
   selectCategoria.value = prod.categoria;
-  document.getElementById("prod-preco").value = prod.preco.toFixed(2);
+  document.getElementById("prod-preco").value = Number(prod.preco || 0).toFixed(2);
 
   if (prod.categoria === "Combos") {
     boxConfigCombo.classList.remove("hidden");
@@ -315,8 +339,8 @@ function iniciarEdicaoProduto(id) {
 formProduto.addEventListener("submit", (e) => {
   e.preventDefault();
 
-  const nome = limparTexto(document.getElementById("prod-nome").value);
-  const categoria = limparTexto(selectCategoria.value) || "Lanches";
+  const nome = document.getElementById("prod-nome").value.trim();
+  const categoria = selectCategoria.value.trim() || "Lanches";
   const preco = arredondar(parseFloat(document.getElementById("prod-preco").value));
   if (!nome || preco <= 0) return;
 
@@ -351,7 +375,7 @@ formProduto.addEventListener("submit", (e) => {
     produtos.push({ id: Date.now(), nome, categoria, preco, comboInfo });
   }
 
-  salvarDados();
+  salvarProdutosNuvem();
   resetarFormularioProduto();
   renderizarProdutos();
 });
@@ -365,7 +389,8 @@ function renderizarFiltrosCategoria() {
   barra.innerHTML = categoriasUnicas.map((cat) => {
     const icone = cat === "Todos" ? "🎛️" : (ICONES_CATEGORIA[cat] || "🍽️");
     const ativo = cat === categoriaAtiva ? "active" : "";
-    return `<button type="button" class="cat-pill ${ativo}" data-cat="${cat}">${icone} ${cat}</button>`;
+    const catSegura = limparTexto(cat);
+    return `<button type="button" class="cat-pill ${ativo}" data-cat="${catSegura}">${icone} ${catSegura}</button>`;
   }).join("");
 }
 
@@ -387,30 +412,30 @@ function renderizarProdutos() {
     ? `<p class="empty-msg">Nenhum produto cadastrado ainda.</p>`
     : produtos.map((p) => {
       const icone = ICONES_CATEGORIA[p.categoria] || "🍽️";
-      const detalhe = p.comboInfo?.resumo ? `<br><small class="muted">${p.comboInfo.resumo}</small>` : "";
+      const detalhe = p.comboInfo?.resumo ? `<br><small class="muted">${limparTexto(p.comboInfo.resumo)}</small>` : "";
       return `
         <div class="list-row">
-          <div><strong>${icone} ${p.nome}</strong> <span class="muted">(${p.categoria})</span>${detalhe}<br><strong class="text-primary">${formatarMoeda(p.preco)}</strong></div>
+          <div><strong>${icone} ${limparTexto(p.nome)}</strong> <span class="muted">(${limparTexto(p.categoria)})</span>${detalhe}<br><strong class="text-primary">${formatarMoeda(p.preco)}</strong></div>
           <div class="action-btns">
-            <button type="button" class="btn-icon-edit" data-edit-prod="${p.id}" title="Editar">✏️</button>
-            <button type="button" class="btn-icon-danger" data-del-prod="${p.id}" title="Excluir">🗑️</button>
+            <button type="button" class="btn-icon-edit" data-edit-prod="${Number(p.id)}" title="Editar">✏️</button>
+            <button type="button" class="btn-icon-danger" data-del-prod="${Number(p.id)}" title="Excluir">🗑️</button>
           </div>
         </div>
       `;
     }).join("");
 
-  const filtrados = produtos.filter((p) => (categoriaAtiva === "Todos" || p.categoria === categoriaAtiva) && p.nome.toLowerCase().includes(termoBusca));
+  const filtrados = produtos.filter((p) => (categoriaAtiva === "Todos" || p.categoria === categoriaAtiva) && String(p.nome || "").toLowerCase().includes(termoBusca));
 
   gridPdv.innerHTML = filtrados.length === 0
     ? `<p class="empty-msg">Nenhum produto nesta categoria.</p>`
     : filtrados.map((p) => {
       const icone = ICONES_CATEGORIA[p.categoria] || "🍽️";
-      const sub = p.comboInfo?.resumo ? `<span class="product-card-sub">${p.comboInfo.resumo}</span>` : "";
+      const sub = p.comboInfo?.resumo ? `<span class="product-card-sub">${limparTexto(p.comboInfo.resumo)}</span>` : "";
       return `
-        <button type="button" class="product-card-btn" data-add-pdv="${p.id}">
+        <button type="button" class="product-card-btn" data-add-pdv="${Number(p.id)}">
           <div class="product-icon-top">${icone}</div>
           <div class="product-card-info">
-            <span class="product-card-name">${p.nome}</span>
+            <span class="product-card-name">${limparTexto(p.nome)}</span>
             ${sub}
             <span class="product-card-price">${formatarMoeda(p.preco)}</span>
           </div>
@@ -418,7 +443,6 @@ function renderizarProdutos() {
       `;
     }).join("");
 }
-
 document.getElementById("lista-produtos-cadastrados").addEventListener("click", (e) => {
   const btnEdit = e.target.closest("[data-edit-prod]");
   const btnDel = e.target.closest("[data-del-prod]");
@@ -428,7 +452,7 @@ document.getElementById("lista-produtos-cadastrados").addEventListener("click", 
     const id = Number(btnDel.getAttribute("data-del-prod"));
     if (idEmEdicao === id) resetarFormularioProduto();
     produtos = produtos.filter((p) => p.id !== id);
-    salvarDados();
+    salvarProdutosNuvem();
     renderizarProdutos();
   }
 });
@@ -441,12 +465,15 @@ const containerCamposModal = document.getElementById("modal-campos-dinamicos");
 function criarSelectsModal(bloco, rotulo, fallback) {
   if (!bloco || bloco.modo !== "ESCOLHA_CAIXA") return "";
   const lista = bloco.opcoes.length > 0 ? bloco.opcoes : [fallback];
-  const optionsHtml = lista.map((nome) => `<option value="${nome}">${nome}</option>`).join("");
+  const optionsHtml = lista.map((nome) => {
+    const nomeSeguro = limparTexto(nome);
+    return `<option value="${nomeSeguro}">${nomeSeguro}</option>`;
+  }).join("");
 
   let html = "";
   for (let i = 1; i <= bloco.qtd; i++) {
     const num = bloco.qtd > 1 ? ` ${i}` : "";
-    html += `<label class="field-label">${rotulo}${num}:</label><select class="input-dark modal-combo-choice">${optionsHtml}</select>`;
+    html += `<label class="field-label">${limparTexto(rotulo)}${num}:</label><select class="input-dark modal-combo-choice">${optionsHtml}</select>`;
   }
   return html;
 }
@@ -486,7 +513,7 @@ function adicionarItemCarrinho(prod, detalheExtra = "") {
       chave: chaveUnica,
       nome: prod.nome,
       detalhe: detalheExtra || (prod.comboInfo?.resumo || ""),
-      preco: prod.preco,
+      preco: Number(prod.preco) || 0,
       qtd: 1
     });
   }
@@ -535,6 +562,7 @@ function calcularValoresCarrinho() {
   const total = Math.max(0, arredondar(subtotal + ajusteLiquido));
   return { subtotal, ajusteLiquido, total };
 }
+
 function atualizarTotaisCarrinho() {
   const { subtotal, ajusteLiquido, total } = calcularValoresCarrinho();
   document.getElementById("subtotal-pedido").textContent = formatarMoeda(subtotal);
@@ -543,7 +571,6 @@ function atualizarTotaisCarrinho() {
   const recebido = parseFloat(inputRecebido.value) || 0;
   document.getElementById("valor-troco").textContent = formatarMoeda(recebido > total ? arredondar(recebido - total) : 0);
 }
-
 function renderizarCarrinho() {
   const divItens = document.getElementById("itens-pedido");
   divItens.innerHTML = carrinho.length === 0
@@ -551,8 +578,8 @@ function renderizarCarrinho() {
     : carrinho.map((item, i) => `
       <div class="cart-item-row">
         <div class="cart-item-title">
-          <strong>${item.nome}</strong>
-          ${item.detalhe ? `<span class="cart-item-desc">${item.detalhe}</span>` : ""}
+          <strong>${limparTexto(item.nome)}</strong>
+          ${item.detalhe ? `<span class="cart-item-desc">${limparTexto(item.detalhe)}</span>` : ""}
           <small class="muted">${formatarMoeda(item.preco * item.qtd)}</small>
         </div>
         <div class="qty-controls">
@@ -591,13 +618,15 @@ document.getElementById("btn-finalizar-venda").addEventListener("click", () => {
   if (carrinho.length === 0) return alert("Adicione pelo menos um produto ao carrinho.");
   const { total } = calcularValoresCarrinho();
   const forma = selectPagamento.value;
-  const obs = limparTexto(inputObs.value);
+  const obs = inputObs.value.trim();
   const resumo = carrinho.map((i) => `${i.qtd}x ${i.nome}${i.detalhe ? ` (${i.detalhe})` : ""}`).join(", ");
   const descFinal = obs ? `Venda (${forma}): ${resumo} | Obs: ${obs}` : `Venda (${forma}): ${resumo}`;
   const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-  movimentacoes.unshift({ id: Date.now(), tipo: "entrada", descricao: descFinal, forma, valor: total, hora });
-  salvarDados();
+  const novaVenda = { id: Date.now(), tipo: "entrada", descricao: descFinal, forma, valor: total, hora };
+  movimentacoes.unshift(novaVenda);
+  registrarMovimentacaoNuvem(novaVenda);
+
   carrinho = [];
   inputRecebido.value = "";
   inputDesconto.value = "0";
@@ -607,15 +636,17 @@ document.getElementById("btn-finalizar-venda").addEventListener("click", () => {
   atualizarFinanceiro();
   alert(`✅ Venda de ${formatarMoeda(total)} finalizada!`);
 });
-
 document.getElementById("form-saida").addEventListener("submit", (e) => {
   e.preventDefault();
-  const desc = limparTexto(document.getElementById("saida-desc").value);
+  const desc = document.getElementById("saida-desc").value.trim();
   const valor = arredondar(parseFloat(document.getElementById("saida-valor").value));
   if (!desc || valor <= 0) return;
   const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  movimentacoes.unshift({ id: Date.now(), tipo: "saida", descricao: desc, forma: "Saída", valor, hora });
-  salvarDados();
+
+  const novaSaida = { id: Date.now(), tipo: "saida", descricao: desc, forma: "Saída", valor, hora };
+  movimentacoes.unshift(novaSaida);
+  registrarMovimentacaoNuvem(novaSaida);
+
   e.target.reset();
   atualizarFinanceiro();
 });
@@ -623,13 +654,14 @@ document.getElementById("form-saida").addEventListener("submit", (e) => {
 function atualizarFinanceiro() {
   let entradas = 0, saidas = 0, pix = 0, cartao = 0, dinheiro = 0;
   movimentacoes.forEach((m) => {
+    const val = Math.max(0, arredondar(m.valor));
     if (m.tipo === "entrada") {
-      entradas = arredondar(entradas + m.valor);
-      if (m.forma === "Pix") pix = arredondar(pix + m.valor);
-      if (m.forma === "Cartão") cartao = arredondar(cartao + m.valor);
-      if (m.forma === "Dinheiro") dinheiro = arredondar(dinheiro + m.valor);
+      entradas = arredondar(entradas + val);
+      if (m.forma === "Pix") pix = arredondar(pix + val);
+      if (m.forma === "Cartão") cartao = arredondar(cartao + val);
+      if (m.forma === "Dinheiro") dinheiro = arredondar(dinheiro + val);
     } else {
-      saidas = arredondar(saidas + m.valor);
+      saidas = arredondar(saidas + val);
     }
   });
 
@@ -645,7 +677,7 @@ function atualizarFinanceiro() {
     ? `<p class="empty-msg">Nenhuma movimentação registrada neste turno.</p>`
     : movimentacoes.map((m) => `
       <div class="list-row">
-        <div><strong>${m.descricao}</strong><br><small class="muted">⏰ ${m.hora}</small></div>
+        <div><strong>${limparTexto(m.descricao)}</strong><br><small class="muted">⏰ ${limparTexto(m.hora)}</small></div>
         <strong class="${m.tipo === "entrada" ? "text-success" : "text-danger"}">${m.tipo === "entrada" ? "+" : "-"} ${formatarMoeda(m.valor)}</strong>
       </div>
     `).join("");
@@ -669,14 +701,33 @@ document.getElementById("input-importar-backup").addEventListener("change", (e) 
     try {
       const dados = JSON.parse(ev.target.result);
       if (!Array.isArray(dados.produtos) || !Array.isArray(dados.movimentacoes)) throw new Error();
-      produtos = dados.produtos;
-      movimentacoes = dados.movimentacoes;
-      salvarDados();
+      if (dados.loja && dados.loja !== ID_LOJA && !confirm(`Este backup pertence à loja "${dados.loja}". Deseja importar mesmo assim?`)) return;
+
+      produtos = dados.produtos.filter((p) => p && typeof p.nome === "string").map((p) => ({
+        id: Number(p.id) || Date.now(),
+        nome: String(p.nome).slice(0, 60),
+        categoria: String(p.categoria || "Lanches").slice(0, 30),
+        preco: Math.max(0, arredondar(p.preco)),
+        comboInfo: p.comboInfo || null
+      }));
+
+      movimentacoes = dados.movimentacoes.filter((m) => m && typeof m.descricao === "string").map((m) => ({
+        id: Number(m.id) || Date.now(),
+        tipo: m.tipo === "saida" ? "saida" : "entrada",
+        descricao: String(m.descricao).slice(0, 250),
+        forma: String(m.forma || "Pix").slice(0, 20),
+        valor: Math.max(0, arredondar(m.valor)),
+        hora: String(m.hora || "--:--").slice(0, 10)
+      }));
+
+      if (docLoja) docLoja.set({ produtos, movimentacoes }, { merge: true });
       renderizarProdutos();
       atualizarFinanceiro();
-      alert("✅ Backup restaurado com sucesso!");
+      alert("✅ Backup validado e restaurado com sucesso!");
     } catch {
-      alert("❌ Arquivo inválido.");
+      alert("❌ Arquivo de backup inválido ou corrompido.");
+    } finally {
+      e.target.value = "";
     }
   };
   leitor.readAsText(arquivo);
@@ -685,11 +736,12 @@ document.getElementById("input-importar-backup").addEventListener("change", (e) 
 document.getElementById("btn-zerar-dia").addEventListener("click", () => {
   if (confirm("Encerrar turno e zerar vendas/saídas de hoje?")) {
     movimentacoes = [];
-    salvarDados();
+    if (docLoja) docLoja.set({ movimentacoes: [] }, { merge: true });
     atualizarFinanceiro();
   }
 });
 
+iniciarFirebase().catch((err) => console.error("Falha ao iniciar Firebase:", err));
 renderizarProdutos();
 renderizarCarrinho();
 atualizarFinanceiro();

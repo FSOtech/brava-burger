@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gstatic.com https://*.gstatic.com https://google.com; connect-src 'self' ws: wss: http://127.0.0.1:* http://localhost:* https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gstatic.com https://*.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
   <title>Gestão & PDV | Painel do Lojista</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -16,7 +16,7 @@
       <h2 id="login-nome-loja">Brava Burguer</h2>
       <p class="muted" style="margin: 6px 0 18px;">Acesso restrito ao lojista. Digite a senha da loja:</p>
       <form id="form-login">
-        <input type="password" id="login-senha" class="input-dark" placeholder="••••••••" required>
+        <input type="password" id="login-senha" class="input-dark" placeholder="••••••••" autocomplete="current-password" required>
         <button type="submit" id="btn-entrar-loja" class="btn-finish">🔓 Acessar Sistema</button>
       </form>
       <p id="login-erro" class="text-danger hidden" style="margin-top:12px; font-size:0.85rem;"></p>
@@ -39,6 +39,7 @@
         <button type="button" class="nav-btn" data-tab="produtos" title="Produtos & CMV"><span>🍔</span> <span class="nav-label">Produtos & CMV</span></button>
         <button type="button" class="nav-btn" data-tab="caixa" title="Fluxo de Caixa"><span>💰</span> <span class="nav-label">Fluxo de Caixa</span></button>
         <button type="button" class="nav-btn" data-tab="backup" title="Backup & Loja"><span>🛡️</span> <span class="nav-label">Backup & Loja</span></button>
+        <button type="button" id="btn-sair-loja" class="nav-btn" title="Trancar / Sair" style="margin-top:auto; color: var(--perigo);"><span>🚪</span> <span class="nav-label">Trancar / Sair</span></button>
       </nav>
 
       <div class="sidebar-footer">
@@ -188,7 +189,6 @@
                     <select id="combo-principal" class="input-dark input-sm"></select>
                   </div>
                   <div id="check-lista-principal" class="check-box-group hidden"></div>
-
                   <label class="field-label">2. Acompanhamento / Molho</label>
                   <div class="combo-row-qtd">
                     <select id="combo-qtd-acomp" class="input-dark input-sm qtd-select">
@@ -255,7 +255,6 @@
               <strong id="total-dinheiro" class="big-num">R$ 0,00</strong>
             </div>
           </div>
-
           <div class="panel-grid">
             <div class="dark-card">
               <h2>➖ Registrar Saída / Despesa</h2>
@@ -326,10 +325,6 @@
     </div>
   </div>
 
-  <!-- Bibliotecas Oficiais do Google Firebase (Auth + Firestore Compat) -->
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
   <script src="script.js"></script>
 </body>
 </html>
