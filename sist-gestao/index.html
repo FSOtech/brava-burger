@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
+  <title>Gestão & PDV | Painel do Lojista</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" id="logo-sigla">🍔</div>
+        <div class="brand-text">
+          <h1 id="nome-loja-titulo">Brava Burguer</h1>
+          <span class="brand-sub">PDV & Gestão</span>
+        </div>
+        <button type="button" id="btn-toggle-sidebar" class="btn-collapse" title="Recolher/Expandir Menu">☰</button>
+      </div>
+
+      <nav class="side-nav" aria-label="Menu Principal">
+        <button type="button" class="nav-btn active" data-tab="pdv" title="Vendas (PDV)"><span>🛒</span> <span class="nav-label">Vendas (PDV)</span></button>
+        <button type="button" class="nav-btn" data-tab="produtos" title="Produtos & CMV"><span>🍔</span> <span class="nav-label">Produtos & CMV</span></button>
+        <button type="button" class="nav-btn" data-tab="caixa" title="Fluxo de Caixa"><span>💰</span> <span class="nav-label">Fluxo de Caixa</span></button>
+        <button type="button" class="nav-btn" data-tab="backup" title="Backup & Loja"><span>🛡️</span> <span class="nav-label">Backup & Loja</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <div class="footer-text">
+          <strong>Save Automático</strong>
+          <small>Armazenamento Local</small>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="greeting">
+          <strong>Olá, Caixa 01</strong>
+          <span>Bom trabalho hoje!</span>
+        </div>
+
+        <div class="clock-box">
+          <span>📅</span>
+          <div>
+            <strong id="relogio-data">--/--/----</strong>
+            <small id="relogio-hora">--:--</small>
+          </div>
+        </div>
+
+        <div class="kpi-group">
+          <div class="kpi-pill">
+            <span>Entradas</span>
+            <strong id="kpi-faturamento" class="text-success">R$ 0,00</strong>
+          </div>
+          <div class="kpi-pill">
+            <span>Saídas</span>
+            <strong id="kpi-saidas" class="text-danger">R$ 0,00</strong>
+          </div>
+          <div class="kpi-pill kpi-lucro">
+            <span>Lucro Hoje</span>
+            <strong id="kpi-lucro">R$ 0,00</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- TELA 1: VENDAS (PDV 3 COLUNAS) -->
+        <section id="tab-pdv" class="tab-content active">
+          <div class="pdv-workspace">
+            <div class="pdv-catalog">
+              <div id="filtros-categoria" class="category-bar"></div>
+              <div id="lista-produtos-pdv" class="products-grid"></div>
+              <div class="catalog-bottom-bar">
+                <input type="text" id="busca-pdv" class="input-dark" placeholder="🔍 Pesquisar produto ou combo...">
+                <button type="button" id="btn-toggle-ajuste" class="btn-outline">🏷️ Desconto / Taxa</button>
+              </div>
+            </div>
+
+            <aside class="cart-panel">
+              <div class="cart-header">
+                <h2>🛒 Carrinho de Compras</h2>
+                <button type="button" id="btn-limpar-pedido" class="btn-icon-danger" title="Limpar Carrinho">🗑️</button>
+              </div>
+
+              <div id="itens-pedido" class="cart-items">
+                <p class="empty-msg">Toque nos produtos ao lado para adicionar.</p>
+              </div>
+
+              <div id="box-ajuste-valor" class="ajuste-box hidden">
+                <div>
+                  <label>Desconto (R$)</label>
+                  <input type="number" id="input-desconto" class="input-dark input-sm" step="0.01" min="0" value="0">
+                </div>
+                <div>
+                  <label>Taxa Entrega (R$)</label>
+                  <input type="number" id="input-taxa" class="input-dark input-sm" step="0.01" min="0" value="0">
+                </div>
+              </div>
+
+              <input type="text" id="input-obs-pedido" class="input-dark input-sm" maxlength="80" placeholder="📝 Obs. do pedido (ex: Sem cebola, ponto...)" style="margin-bottom:10px;">
+
+              <div class="cart-summary">
+                <div class="summary-row">
+                  <span>Subtotal</span>
+                  <span id="subtotal-pedido">R$ 0,00</span>
+                </div>
+                <div class="summary-row">
+                  <span>Taxa / Desconto</span>
+                  <span id="ajuste-resumo">R$ 0,00</span>
+                </div>
+                <div class="summary-row total-row">
+                  <span>Total</span>
+                  <strong id="total-pedido">R$ 0,00</strong>
+                </div>
+
+                <label class="field-label">Forma de Pagamento</label>
+                <select id="forma-pagamento" class="input-dark">
+                  <option value="Pix">💠 Pix</option>
+                  <option value="Cartão">💳 Cartão (Crédito/Débito)</option>
+                  <option value="Dinheiro">💵 Dinheiro</option>
+                </select>
+
+                <div id="box-troco" class="troco-box hidden">
+                  <label class="field-label">Valor Recebido (R$)</label>
+                  <input type="number" id="valor-recebido" class="input-dark" step="0.01" min="0" placeholder="Ex: 50.00">
+                  <div class="summary-row" style="margin-top:8px;">
+                    <span>Troco a devolver:</span>
+                    <strong id="valor-troco" class="text-warning">R$ 0,00</strong>
+                  </div>
+                </div>
+
+                <button type="button" id="btn-finalizar-venda" class="btn-finish">
+                  💳 Finalizar Venda ➔
+                </button>
+              </div>
+            </aside>
+          </div>
+        </section>
+        <!-- TELA 2: PRODUTOS & CALCULADORA CMV -->
+        <section id="tab-produtos" class="tab-content">
+          <div class="panel-grid">
+            <div class="dark-card">
+              <h2 id="titulo-form-produto">➕ Cadastrar Novo Produto</h2>
+              <form id="form-produto">
+                <label class="field-label">Nome do Produto ou Combo *</label>
+                <input type="text" id="prod-nome" class="input-dark" maxlength="50" placeholder="Ex: Combo Casal Bacon" required>
+
+                <label class="field-label">Categoria *</label>
+                <select id="prod-categoria" class="input-dark">
+                  <option value="Lanches">🍔 Lanches</option>
+                  <option value="Pizzas">🍕 Pizzas</option>
+                  <option value="Porções">🍟 Porções</option>
+                  <option value="Molhos">🥣 Molhos</option>
+                  <option value="Bebidas">🥤 Bebidas</option>
+                  <option value="Sobremesas">🍨 Sobremesas</option>
+                  <option value="Combos">🥡 Combos</option>
+                </select>
+
+                <!-- MONTADOR INTELIGENTE DE COMBO (1x a 4x + Limite de Opções) -->
+                <div id="box-config-combo" class="combo-builder hidden">
+                  <div class="combo-builder-header">
+                    <strong>🥡 Montar Itens do Combo</strong>
+                    <small id="combo-soma-separado" class="text-warning">Separado: R$ 0,00</small>
+                  </div>
+
+                  <label class="field-label">1. Lanche / Prato Principal</label>
+                  <div class="combo-row-qtd">
+                    <select id="combo-qtd-principal" class="input-dark input-sm qtd-select">
+                      <option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+                    </select>
+                    <select id="combo-principal" class="input-dark input-sm"></select>
+                  </div>
+                  <div id="check-lista-principal" class="check-box-group hidden"></div>
+
+                  <label class="field-label">2. Acompanhamento / Molho</label>
+                  <div class="combo-row-qtd">
+                    <select id="combo-qtd-acomp" class="input-dark input-sm qtd-select">
+                      <option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+                    </select>
+                    <select id="combo-acompanhamento" class="input-dark input-sm"></select>
+                  </div>
+                  <div id="check-lista-acomp" class="check-box-group hidden"></div>
+
+                  <label class="field-label">3. Bebida</label>
+                  <div class="combo-row-qtd">
+                    <select id="combo-qtd-bebida" class="input-dark input-sm qtd-select">
+                      <option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+                    </select>
+                    <select id="combo-bebida" class="input-dark input-sm"></select>
+                  </div>
+                  <div id="check-lista-bebida" class="check-box-group hidden"></div>
+                </div>
+
+                <details class="cmv-accordion">
+                  <summary>🧮 Abrir Calculadora de CMV (Opcional)</summary>
+                  <div class="cmv-inner">
+                    <label class="field-label">Custo Ingredientes + Embalagem (R$)</label>
+                    <input type="number" id="cmv-custo" class="input-dark" step="0.01" min="0" placeholder="Ex: 14.50">
+
+                    <label class="field-label">Margem de Lucro Desejada (%)</label>
+                    <input type="number" id="cmv-margem" class="input-dark" step="1" min="1" max="500" value="100">
+
+                    <div class="cmv-footer">
+                      <span>Sugerido: <strong id="cmv-sugerido" class="text-primary">R$ 0,00</strong></span>
+                      <button type="button" id="btn-usar-sugerido" class="btn-outline btn-sm">Aplicar Preço</button>
+                    </div>
+                  </div>
+                </details>
+
+                <label class="field-label">Preço Final de Venda (R$) *</label>
+                <input type="number" id="prod-preco" class="input-dark" step="0.01" min="0.01" placeholder="Ex: 39.90" required>
+
+                <button type="submit" id="btn-submit-produto" class="btn-finish" style="margin-top:16px;">💾 Salvar Produto no PDV</button>
+                <button type="button" id="btn-cancelar-edicao" class="btn-outline hidden" style="width:100%; margin-top:8px;">✖️ Cancelar Edição</button>
+              </form>
+            </div>
+
+            <div class="dark-card">
+              <h2>📋 Cardápio Cadastrado</h2>
+              <div id="lista-produtos-cadastrados" class="list-scroll"></div>
+            </div>
+          </div>
+        </section>
+        <!-- TELA 3: FLUXO DE CAIXA -->
+        <section id="tab-caixa" class="tab-content">
+          <div class="pay-cards-row">
+            <div class="dark-card">
+              <span class="muted">💠 Total no Pix</span>
+              <strong id="total-pix" class="big-num">R$ 0,00</strong>
+            </div>
+            <div class="dark-card">
+              <span class="muted">💳 Total no Cartão</span>
+              <strong id="total-cartao" class="big-num">R$ 0,00</strong>
+            </div>
+            <div class="dark-card">
+              <span class="muted">💵 Total em Dinheiro</span>
+              <strong id="total-dinheiro" class="big-num">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="panel-grid">
+            <div class="dark-card">
+              <h2>➖ Registrar Saída / Despesa</h2>
+              <form id="form-saida">
+                <label class="field-label">Descrição da Despesa *</label>
+                <input type="text" id="saida-desc" class="input-dark" maxlength="50" placeholder="Ex: Motoboy, Gás, Gelo" required>
+
+                <label class="field-label">Valor (R$) *</label>
+                <input type="number" id="saida-valor" class="input-dark" step="0.01" min="0.01" placeholder="Ex: 35.00" required>
+
+                <button type="submit" class="btn-danger-full">Registrar Saída</button>
+              </form>
+            </div>
+
+            <div class="dark-card">
+              <h2>📊 Movimentações do Turno</h2>
+              <div id="lista-movimentacoes" class="list-scroll"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TELA 4: BACKUP & SEGURANÇA -->
+        <section id="tab-backup" class="tab-content">
+          <div class="dark-card" style="max-width: 650px;">
+            <h2>🛡️ Backup & Segurança dos Dados</h2>
+            <p class="muted" style="margin: 10px 0 18px;">
+              Seus dados são salvos automaticamente a cada clique neste navegador. Baixe uma cópia semanal para guardar com segurança ou enviar ao suporte.
+            </p>
+
+            <div class="backup-btns">
+              <button type="button" id="btn-exportar-backup" class="btn-finish" style="width:auto; padding:12px 20px;">
+                ⬇️ Baixar Backup (.json)
+              </button>
+              <label class="btn-outline" style="cursor:pointer;">
+                ⬆️ Restaurar Backup
+                <input type="file" id="input-importar-backup" accept=".json" hidden>
+              </label>
+            </div>
+
+            <hr class="dark-divider">
+
+            <h3>Encerramento de Turno</h3>
+            <p class="muted" style="margin: 8px 0 14px;">
+              Limpa apenas as vendas e saídas de hoje para abrir um novo caixa (seus produtos cadastrados continuam salvos).
+            </p>
+            <button type="button" id="btn-zerar-dia" class="btn-danger-full" style="width:auto; padding:12px 20px;">
+              🧹 Zerar Caixa de Hoje
+            </button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL DINÂMICO PARA PERSONALIZAR COMBO NO CAIXA -->
+  <div id="modal-combo-pdv" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3 id="modal-combo-titulo">Personalizar Combo</h3>
+      <p id="modal-combo-desc" class="muted" style="margin: 6px 0 12px;"></p>
+
+      <div id="modal-campos-dinamicos"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cancelar-combo" class="btn-outline" style="flex:1;">Cancelar</button>
+        <button type="button" id="btn-confirmar-combo" class="btn-finish" style="flex:2; margin-top:0;">Adicionar ao Pedido</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
