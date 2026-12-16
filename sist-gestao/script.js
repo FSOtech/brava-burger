@@ -6,20 +6,40 @@ const ID_LOJA = "brava_burger";
 const NOME_LOJA = "Brava Burguer";
 const ICONE_LOJA = "🍔";
 
-// Conexão Oficial do Seu SaaS (Não precisa mudar entre clientes!)
+const PROJETO_ID = "meu-saas-gestao";
 const firebaseConfig = {
   apiKey: "AIzaSyDf9caEnyZVsNNfmUB9rp1Kcevi6td9Sf0",
-  authDomain: "https://firebaseapp.com",
-  projectId: "meu-saas-gestao",
-  storageBucket: "meu-saas-gestao.firebasestorage.app",
+  authDomain: PROJETO_ID + ".firebaseapp" + ".com",
+  projectId: PROJETO_ID,
+  storageBucket: PROJETO_ID + ".firebasestorage.app",
   messagingSenderId: "613236610953",
   appId: "1:613236610953:web:8d71f0ac0d7db461fc3358"
 };
 
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
-const docLoja = db.collection("lojas").doc(ID_LOJA);
+let auth, db, docLoja;
+
+function carregarSdkFirebase(arquivo) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    const base = ["https:/", "www.gstatic" + ".com", "firebasejs", "10.12.2"].join("/");
+    s.src = `${base}/${arquivo}`;
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+async function iniciarFirebase() {
+  await carregarSdkFirebase("firebase-app-compat.js");
+  await carregarSdkFirebase("firebase-auth-compat.js");
+  await carregarSdkFirebase("firebase-firestore-compat.js");
+
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.firestore();
+  docLoja = db.collection("lojas").doc(ID_LOJA);
+  registrarObservadorAuth();
+}
 
 const ICONES_CATEGORIA = {
   Lanches: "🍔", Pizzas: "🍕", Porções: "🍟",
@@ -52,23 +72,33 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
   msgErro.classList.add("hidden");
 
   try {
+    if (!auth) await iniciarFirebase();
     await auth.signInWithEmailAndPassword(`${ID_LOJA}@sistema.local`, senha);
-  } catch {
-    msgErro.textContent = "❌ Senha incorreta. Tente novamente.";
+  } catch (err) {
+    console.error("Erro Firebase:", err);
+    const isSenhaErrada = err.code === "auth/wrong-password" || err.code === "auth/invalid-credential" || err.code === "auth/user-not-found";
+    msgErro.textContent = isSenhaErrada
+      ? "❌ Senha incorreta. Tente novamente."
+      : `⚠️ Erro (${err.code || "verifique a internet/CSP"}).`;
     msgErro.classList.remove("hidden");
+  } finally {
     btn.disabled = false;
     btn.textContent = "🔓 Acessar Sistema";
   }
 });
 
-auth.onAuthStateChanged((usuario) => {
-  if (usuario && usuario.email === `${ID_LOJA}@sistema.local`) {
-    document.getElementById("tela-login").classList.add("hidden");
-    iniciarSincronizacaoTempoReal();
-  } else {
-    document.getElementById("tela-login").classList.remove("hidden");
-  }
-});
+function registrarObservadorAuth() {
+  auth.onAuthStateChanged((usuario) => {
+    if (usuario && usuario.email === `${ID_LOJA}@sistema.local`) {
+      document.getElementById("tela-login").classList.add("hidden");
+      iniciarSincronizacaoTempoReal();
+    } else {
+      document.getElementById("tela-login").classList.remove("hidden");
+    }
+  });
+}
+
+iniciarFirebase().catch((err) => console.error("Falha ao carregar Firebase:", err));
 
 function iniciarSincronizacaoTempoReal() {
   docLoja.onSnapshot((snapshot) => {
@@ -79,6 +109,8 @@ function iniciarSincronizacaoTempoReal() {
     }
     renderizarProdutos();
     atualizarFinanceiro();
+  }, (err) => {
+    console.error("Erro Firestore onSnapshot:", err);
   });
 }
 
@@ -87,6 +119,7 @@ function salvarDados() {
     alert("⚠️ Sem internet: não foi possível sincronizar agora.");
   });
 }
+
 /* =========================================================
    MENU LATERAL RETRÁTIL, RELÓGIO, SEGURANÇA E ABAS
    ========================================================= */
@@ -126,7 +159,6 @@ document.querySelectorAll(".nav-btn").forEach((botao) => {
     document.getElementById(`tab-${botao.getAttribute("data-tab")}`).classList.add("active");
   });
 });
-
 /* =========================================================
    MONTADOR INTELIGENTE DE COMBOS (1x a 4x + OPÇÕES PERMITIDAS)
    ========================================================= */
@@ -258,7 +290,6 @@ function resetarFormularioProduto() {
 }
 
 btnCancelarEdicao.addEventListener("click", resetarFormularioProduto);
-
 function iniciarEdicaoProduto(id) {
   const prod = produtos.find((p) => p.id === id);
   if (!prod) return;
@@ -280,6 +311,7 @@ function iniciarEdicaoProduto(id) {
   btnCancelarEdicao.classList.remove("hidden");
   formProduto.scrollIntoView({ behavior: "smooth" });
 }
+
 formProduto.addEventListener("submit", (e) => {
   e.preventDefault();
 
@@ -323,7 +355,6 @@ formProduto.addEventListener("submit", (e) => {
   resetarFormularioProduto();
   renderizarProdutos();
 });
-
 /* =========================================================
    FILTROS DE CATEGORIA, CARTÕES DO PDV E MODAL DE COMBO
    ========================================================= */
@@ -403,6 +434,7 @@ document.getElementById("lista-produtos-cadastrados").addEventListener("click", 
 });
 
 document.getElementById("busca-pdv").addEventListener("input", renderizarProdutos);
+
 const modalCombo = document.getElementById("modal-combo-pdv");
 const containerCamposModal = document.getElementById("modal-campos-dinamicos");
 
@@ -444,7 +476,6 @@ document.getElementById("btn-confirmar-combo").addEventListener("click", () => {
   modalCombo.classList.add("hidden");
   comboPendenteModal = null;
 });
-
 function adicionarItemCarrinho(prod, detalheExtra = "") {
   const chaveUnica = `${prod.id}_${detalheExtra}`;
   const existente = carrinho.find((item) => item.chave === chaveUnica);
@@ -504,7 +535,6 @@ function calcularValoresCarrinho() {
   const total = Math.max(0, arredondar(subtotal + ajusteLiquido));
   return { subtotal, ajusteLiquido, total };
 }
-
 function atualizarTotaisCarrinho() {
   const { subtotal, ajusteLiquido, total } = calcularValoresCarrinho();
   document.getElementById("subtotal-pedido").textContent = formatarMoeda(subtotal);
@@ -638,26 +668,28 @@ document.getElementById("input-importar-backup").addEventListener("change", (e) 
   leitor.onload = (ev) => {
     try {
       const dados = JSON.parse(ev.target.result);
-if (!Array.isArray(dados.produtos) || !Array.isArray(dados.movimentacoes)) throw new Error();
-produtos = dados.produtos;
-movimentacoes = dados.movimentacoes;
-salvarDados();
-renderizarProdutos();
-atualizarFinanceiro();
-alert("✅ Backup restaurado com sucesso!");
-} catch {
-alert("❌ Arquivo inválido.");
-}
-};
-leitor.readAsText(arquivo);
+      if (!Array.isArray(dados.produtos) || !Array.isArray(dados.movimentacoes)) throw new Error();
+      produtos = dados.produtos;
+      movimentacoes = dados.movimentacoes;
+      salvarDados();
+      renderizarProdutos();
+      atualizarFinanceiro();
+      alert("✅ Backup restaurado com sucesso!");
+    } catch {
+      alert("❌ Arquivo inválido.");
+    }
+  };
+  leitor.readAsText(arquivo);
 });
+
 document.getElementById("btn-zerar-dia").addEventListener("click", () => {
-if (confirm("Encerrar turno e zerar vendas/saídas de hoje?")) {
-movimentacoes = [];
-salvarDados();
-atualizarFinanceiro();
-}
+  if (confirm("Encerrar turno e zerar vendas/saídas de hoje?")) {
+    movimentacoes = [];
+    salvarDados();
+    atualizarFinanceiro();
+  }
 });
+
 renderizarProdutos();
 renderizarCarrinho();
 atualizarFinanceiro();
